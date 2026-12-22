@@ -2,9 +2,9 @@ import json,os,sys,time,hashlib,uuid
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
-KERNEL=Path(os.environ.get('POLYMER_KERNEL',ROOT/('mechanism' if (ROOT/'mechanism').exists() else 'mechanism_kernel')))
+KERNEL=Path(os.environ.get('POLYMER_KERNEL',ROOT/'mechanism'))
 AGENT=ROOT/'mechanism_agent'
-sys.path[:0]=[str(KERNEL),str(AGENT)]
+sys.path[:0]=[str(ROOT),str(KERNEL),str(AGENT)]
 from data_home import default_data_dir
 DATA=Path(os.environ['POLYMER_UI_DATA']).resolve() if os.environ.get('POLYMER_UI_DATA') else default_data_dir(ROOT)
 
@@ -26,9 +26,19 @@ def connection_path(data,root=ROOT):
  default=Path(root)/'work'/'mechanism_agent_private'/'connection.json'
  return adjacent if adjacent.exists() else default
 
+class WorkspaceBusy(PermissionError):
+ pass
+
+
 def read(p,default=None):
  p=Path(p)
- return json.loads(p.read_text(encoding='utf-8-sig')) if p.exists() else default
+ # Windows can briefly deny a read while a worker replaces a task snapshot.
+ for delay in (.015,.035,.075,.15,.2,None):
+  try:return json.loads(p.read_text(encoding='utf-8-sig'))
+  except FileNotFoundError:return default
+  except PermissionError as exc:
+   if delay is None:raise WorkspaceBusy(p) from exc
+   time.sleep(delay)
 
 def conversation_meta(p):
  meta=read(p/'task.json')
@@ -76,7 +86,7 @@ def stored_result_path(directory):
 def save_search_result(result,directory):
  """Write a compact gzip result and drop a previous uncompressed copy."""
  import gzip
- from disk_backend.src.mechanism_io import slim_stored_result
+ from pagent_engine.mechanism_io import slim_stored_result
  directory=Path(directory);directory.mkdir(parents=True,exist_ok=True)
  target=directory/'result.json.gz'
  payload=json.dumps(slim_stored_result(result),ensure_ascii=False,allow_nan=False).encode()

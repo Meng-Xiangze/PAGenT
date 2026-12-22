@@ -1,35 +1,44 @@
 """Static, reviewed bilingual reading layer. Does not change executable rules."""
-import json
-from pathlib import Path
+from pagent_engine.rule_object import load_library, find_rule
+
+
+def _human(entry):
+    display = entry.get('display') or {}
+    out = {}
+    for lang in ('zh', 'en'):
+        local = display.get(lang) if isinstance(display.get(lang), dict) else {}
+        text = local.get('summary', '')
+        out[lang] = {'name': local.get('name') or '', 'summary': text, 'applicability': '',
+                     'notes': local.get('notes') or ''}
+    return out
+
+
+def _scheme(entry):
+    display = entry.get('display') or {}
+    zh = display.get('zh') if isinstance(display.get('zh'), dict) else {}
+    en = display.get('en') if isinstance(display.get('en'), dict) else {}
+    scheme = dict(zh.get('scheme') or {}) if isinstance(zh.get('scheme'), dict) else {}
+    cond = {}
+    if isinstance(zh.get('scheme'), dict) and zh['scheme'].get('condition'):
+        cond['zh'] = zh['scheme']['condition']
+    if isinstance(en.get('scheme'), dict) and en['scheme'].get('condition'):
+        cond['en'] = en['scheme']['condition']
+    if cond:
+        scheme['condition'] = cond
+    return scheme
+
 
 def enrich(items):
- library=json.loads(Path(__file__).with_name('rule_library.json').read_text(encoding='utf-8'))
- aliases={a:e for e in library['entries'] for a in e['aliases']}
- for item in items:
-  family=item.get('family','');key=item.get('rule_id',item.get('id',''))
-  if key=='user.neutral_hexatriene_6pi_electrocyclization' and not item.get('human_description'):
-   item['human_description']=aliases['thermal 6pi electrocyclic']['human']
-   item.setdefault('scheme',aliases['thermal 6pi electrocyclic'].get('scheme'))
-  entry=aliases.get(family) or aliases.get(key) or aliases.get(key.split(':')[-1])
-  if entry:
-   item['human']=entry['human'];item['scheme']=entry.get('scheme');item['documentation_id']=entry['aliases'][0]
-   item['recorded_references']=item.get('references',[])
-   item['references']=[dict(library['references'][d.lower()]) for d in entry['sources']]
-   for ref in item['references']:
-    foundation='9780470084960' in ref.get('doi','') or ref.get('doi') in ('10.1021/ar020230d','10.1016/j.pecs.2010.06.006')
-    ref['support']={'zh':'反应族的化学原理。' if foundation else '该反应的模型体系研究。','en':'Chemistry of this reaction family.' if foundation else 'Study of a model system for this reaction.'}
-   if entry.get('reference_support'):
-    for ref in item['references']:
-     if ref.get('doi','').lower()==entry['sources'][-1].lower():ref['support']=entry['reference_support']
-   item['evidence_scope']=entry.get('evidence_scope')
-   item['reference_status']='model_or_family_source' if entry['sources'] else 'pending'
-   if family in ('real polymer continuation expansion','polymer reaction window activation'):item['reference_status']='not_applicable'
-  elif key.startswith('module:'):
-   item['human']={'zh':{'name':'实现模块：'+family,'summary':'这是规则实现的文件分组，不是一条独立反应。请查看上方各反应条目的机制说明和对应文献。','applicability':'模块内各规则分别满足自己的局部结构和电子态条件。','limitations':'文件中出现的文献仅作为历史索引，不能自动分配给模块中的每条规则。'},'en':{'name':'Implementation module: '+family,'summary':'A source-file grouping, not a separate reaction. Consult the individual reaction entries for mechanisms and assigned references.','applicability':'Each member rule has its own structural and electronic-state conditions.','limitations':'References found in a file are a historical index, not evidence for every member rule.'}}
-   item['entry_kind']='module'
-  else:
-   item['human']=item.get('human_description') or {'zh':{'name':item.get('name') or '自定义反应','summary':item.get('scope',''),'applicability':'','notes':''},'en':{'name':item.get('name') or family or 'Custom reaction','summary':item.get('scope',''),'applicability':'','notes':''}}
-  from .bibliography import normalize_reference
-  item['references']=[normalize_reference(ref) for ref in item.get('references',[])]
-  item['documentation_checked_on']=library['checked_on']
- return items
+    from .bibliography import normalize_reference
+    library = load_library()
+    for item in items:
+        entry = find_rule(item['rule_id'])
+        display = entry.get('display') or {}
+        item['human'] = _human(entry)
+        item['scheme'] = _scheme(entry)
+        item['scheme_display'] = {lang: local.get('scheme', {}) for lang,local in display.items()}
+        item['documentation_id'] = entry['rule_id']
+        sources = library['catalog_rule_sources'].get(entry['rule_id'], [])
+        item['references'] = [normalize_reference({'doi': doi}) for doi in sources]
+        item['documentation_checked_on'] = library['checked_on']
+    return items

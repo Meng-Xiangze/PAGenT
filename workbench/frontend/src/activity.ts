@@ -19,6 +19,10 @@ export function formatEventDuration(seconds:number){
  const total=Math.round(value),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),s=total%60;
  return `${h}h ${String(m).padStart(2,'0')}m ${String(s).padStart(2,'0')}s`;
 }
+// A pending proposal can survive an upgrade of the workspace.
+export function pendingStep(status?:string){
+ return status==='waiting_for_commit'||status==='waiting_for_rearrangement_decision';
+}
 const toolLabels:Record<string,[string,string]>={
  define_material:['定义材料','Define material'],
  define_explicit_context:['定义结构','Define structure'],
@@ -28,8 +32,15 @@ const toolLabels:Record<string,[string,string]>={
  search_paths:['搜索路径','Search pathways'],
  continue_search:['继续搜索','Continue search'],
  search_gap:['局部搜索','Search a local gap'],
+ define_structure:['建立物料池','Establish the material pool'],
+ expand_chain:['展开链段','Expand the chain'],
+ supplement_pool:['补充物料','Supplement the pool'],
+ check_steps:['核验步骤','Check a step'],
+ commit_step:['提交反应步骤','Commit step'],
+ decide_rearrangement:['电子重排决定','Decide rearrangement'],
+ withdraw_steps:['撤回步骤','Withdraw steps'],
  verify_step:['核验步骤','Check a step'],
- draw_chemistry:['绘制结构','Draw structure'],
+ confirm_path:['核对路径','Confirm path'],
  catalog:['查看材料库','Open the catalog'],
  inspect_structure:['查看结构','Inspect structure'],
  inspect_paths:['查看路径','Inspect pathways'],
@@ -44,7 +55,10 @@ const toolLabels:Record<string,[string,string]>={
  report_infeasible:['报告无法完成','Report not achievable'],
  select_intermediate:['选择中间体','Select an intermediate'],
  propose_added_rule:['提议规则','Propose a rule'],
- web_search:['检索资料','Search sources'],
+ web_search:['检索资料','Search sources'],write_draft:['写入草稿','Write draft'],
+ web_fetch:['打开网页','Open a page'],
+ list_sessions:['列出历史对话','List conversations'],
+ read_session:['读取历史对话','Read a conversation'],
  read_source:['阅读来源','Read a source'],
 };
 export function toolName(name:string|undefined,zh=false){
@@ -77,8 +91,38 @@ export function toolSummary(tool:string|undefined,args:any,result:any,zh:boolean
   if(r.status==='drawing_working')return zh?'画布已更新':'Canvas updated';
   if(r.status==='drawing_proposed')return zh?'结构修改草稿已生成':'The structure edit draft was generated';
  }
+ if(tool==='expand_chain'&&r.added?.sample_id&&!r.step_withdrawn){
+  const label=r.added.residue+' #'+r.added.node;
+  return (zh?'展开样本单元 ':'Revealed sample residue ')+label;
+ }
+ if(tool==='expand_chain'&&r.added?.cell&&!r.step_withdrawn){
+  const position=r.added.cell.join(', '),atoms=r.added.atoms.length,ports=r.added.joins.length;
+  return zh?`单元 [${position}] · 新增 ${atoms} 个原子，接通 ${ports} 个已有端口`
+    :`Cell [${position}] · Added ${atoms} ${atoms===1?'atom':'atoms'}, joined ${ports} existing ${ports===1?'port':'ports'}`;
+ }
+ if(tool==='define_structure'||tool==='expand_chain'||tool==='supplement_pool'||tool==='withdraw_steps'||tool==='check_steps'||tool==='verify_step'||tool==='commit_step'||tool==='decide_rearrangement'){
+  if(r.pool){
+   const n=r.n, st=r.status;
+   const bit=r.step_withdrawn?(zh?'已撤回':'withdrawn'):pendingStep(st)?(zh?'待提交':'pending commit'):st==='accepted'?(zh?'已接受':'accepted'):st==='rejected'?(zh?'未通过':'rejected'):'';
+   const mols=typeof r.pool?.molecule_count==='number'?(zh?`${r.pool.molecule_count} 个分子`:`${r.pool.molecule_count} molecules`):'';
+   const decision=r.rearrangement_decision==='none_needed'?(zh?'不需要重排':'none needed'):(r.electron_rearrangement||r.rearrangement_decision==='rearrange')?(zh?'已重排':'rearranged'):'';
+   return [bit, decision, typeof n==='number'?`n=${n}`:'', mols].filter(Boolean).join(' ');
+  }
+ }
  if(tool==='verify_step')return clip(a.step_summary||a.family);
+ if(tool==='confirm_path'){
+  if(r.limited?.length)return clip((zh?'超出核对上限 ':'Verification limit reached ')+r.limited.join(', '),90);
+  if(r.reason_code==='endpoint_context_unknown')return clip((zh?'邻接信息不足 ':'Unknown neighbours ')+(r.unresolved||[]).join(', '),90);
+  if(r.across_units?.length&&r.confirmed)return zh?'已跨重复单元核对终点':'Verified across repeat units';
+  if(r.reason_code==='endpoint_not_met')return clip((zh?'未满足 ':'Unmet ')+(r.missing||[]).join(', '),90);
+  if(!r.confirmed)return zh?'路径未确认':'Path unconfirmed';
+  if(r.sample_id&&r.endpoint_verified===true)return zh?'终点在该样本内成立':'Target verified in this sample';
+  return r.endpoint_verified===true?(zh?'声明的终点已核对':'Declared endpoint verified'):(zh?'未指定结构终点':'No structural target');
+ }
  if(tool==='submit_mechanism')return clip(a.title||a.summary);
+ if(tool==='web_search'||tool==='list_sessions')return clip(a.query,64);
+ if(tool==='web_fetch')return clip(a.url,64);
+ if(tool==='read_session')return clip(a.id,64);
  if(r.question)return clip(r.question,64);
  if(typeof r.path_count==='number')return r.path_count?(zh?`${r.path_count} 条候选`:`${r.path_count} candidates`):(zh?'未命中':'No hit');
  return clip(a.name)||clip(a.question)||'';

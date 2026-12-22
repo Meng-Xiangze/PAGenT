@@ -1,16 +1,6 @@
-# Preserve tested runtime, prebuilt assets and reproduction-script byte hashes.
-/mechanism_agent/polymer_mechanism_agent/** -text
-/mechanism_agent/reports/agent_release_20261117/*.py -text
-/workbench/polymer_pathway_ui/** -text
-/workbench/frontend/** -text
-/workbench/reports/agent_release_20261117/*.py -text
-/PAGenT.py -text
-/mechanism_agent/validation/*.py -text
-/workbench/validation/verify_real_service.py -text
-/workbench/reports/user-release/*.py -text
-/mechanism/reports/user_release_20261118/** -text
-/mechanism/reports/unlimited-study-20261118/** -text
-/mechanism_agent/reports/user-release-20261118/** -text
-/mechanism/examples/user_release_20261118/** -text
-/mechanism/examples/user_release_20261118_retest/** -text
-/mechanism/examples/user_release_final/** -text
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.gz binary
+*.png binary
+*.ico binary
+*.woff2 binary

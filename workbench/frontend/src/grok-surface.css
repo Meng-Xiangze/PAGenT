@@ -91,6 +91,67 @@ button:hover {
   flex-direction: column;
 }
 
+.pane-resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: col-resize;
+  z-index: 12;
+  touch-action: none;
+}
+.pane-resize-handle:hover,
+.pane-resize-handle:focus-visible,
+.pane-resize-handle:active {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.pane-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: transparent;
+  border-radius: 1px;
+  transition: background .12s;
+}
+.pane-resize-handle:hover::after,
+.pane-resize-handle:focus-visible::after,
+body.is-resizing-panes .pane-resize-handle::after {
+  background: #b7c4b8;
+}
+.sidebar > .pane-resize-handle {
+  right: 0;
+}
+.mechanism-panel > .pane-resize-handle {
+  /* Sticky, so the handle stays over the visible panel height at every scroll position. */
+  position: sticky;
+  top: 0;
+  left: 0;
+  float: left;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 0 -100vh;
+  margin-bottom: -100dvh;
+  transform: translate(-16px, -14px);
+  z-index: 42;
+}
+body.is-resizing-panes,
+body.is-resizing-panes * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
 .sidebar-tools {
   display: flex;
   justify-content: flex-end;
@@ -314,6 +375,10 @@ button:hover {
 }
 
 .sidebar-bottom > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
   width: 36px;
   height: 36px;
   min-width: 36px;
@@ -994,7 +1059,8 @@ button.clean-mechanism-molecule {
 }
 
 .conversation-dock .reply-row,
-.new-page .reply-row {
+.new-page .reply-row,
+.notes-dialog .reply-row {
   display: flex;
   align-items: flex-end;
   gap: var(--space-2);
@@ -1009,7 +1075,8 @@ button.clean-mechanism-molecule {
 .composer-add,
 .composer-draw,
 .conversation-dock .reply-row button.primary,
-.new-page .reply-row button.primary {
+.new-page .reply-row button.primary,
+.notes-dialog .reply-row button.primary {
   width: 36px;
   height: 36px;
   min-width: 36px;
@@ -1035,7 +1102,8 @@ button.clean-mechanism-molecule {
 }
 
 .conversation-dock .reply-row button.primary,
-.new-page .reply-row button.primary {
+.new-page .reply-row button.primary,
+.notes-dialog .reply-row button.primary {
   align-self: flex-end;
   margin-bottom: 4px;
   background: var(--user-bubble);
@@ -1043,7 +1111,8 @@ button.clean-mechanism-molecule {
 }
 
 .conversation-dock .reply-row button.primary:disabled,
-.new-page .reply-row button.primary:disabled {
+.new-page .reply-row button.primary:disabled,
+.notes-dialog .reply-row button.primary:disabled {
   background: #d5d5d6;
   color: #fff;
   opacity: 1;
@@ -1062,7 +1131,8 @@ button.clean-mechanism-molecule {
 }
 
 .conversation-dock .reply-row textarea,
-.new-page .reply-row textarea {
+.new-page .reply-row textarea,
+.notes-dialog .reply-row textarea {
   flex: 1;
   min-height: 40px;
   height: 44px;
@@ -1208,6 +1278,10 @@ button.clean-mechanism-molecule {
   .sidebar-tools .sidebar-icon,
   .sidebar-bottom > button,
   .sidebar .compact-language {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
     width: 36px;
     min-width: 36px;
     height: 42px;
@@ -1239,6 +1313,10 @@ button.clean-mechanism-molecule {
   .workspace {
     margin: var(--compact-toolbar-height, 52px) 0 0;
     width: 100%;
+  }
+
+  .sidebar > .pane-resize-handle {
+    display: none;
   }
 
   .conversation-dock {
@@ -1555,4 +1633,17 @@ button.clean-mechanism-molecule {
 .structure-editor .native-sketch button:hover {
   background: var(--pill);
   border-color: transparent;
+}
+
+/* Model settings: free-text vendor parameters */
+.settings-form .settings-json { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; resize: vertical; min-height: 64px; }
+.settings-form .settings-hint { font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+.export-html-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #cfd8cc;
+  border-top-color: #3b6342;
+  border-radius: 50%;
+  animation: agent-spin 0.8s linear infinite;
 }

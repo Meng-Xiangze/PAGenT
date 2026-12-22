@@ -7,8 +7,10 @@ function photonText(key:string,digits:string,lang:Language){
 }
 
 export function lightLabel(n:number|null|undefined,lang:Language){
- const on=n===null||Number(n)>0;
- return lang==='zh'?(on?'光照':'无光'):(on?'Light':'Dark');
+ if(n===undefined)return lang==='zh'?'未指定光照':'Unspecified';
+ if(n===null)return lang==='zh'?'光照':'Open illumination';
+ if(n===0)return lang==='zh'?'无光':'Dark';
+ return lang==='zh'?`最多 ${n} 个光子`:`Up to ${n} photon${n===1?'':'s'}`;
 }
 export function stopLabel(job:any,lang:Language){
  if(!job)return '';

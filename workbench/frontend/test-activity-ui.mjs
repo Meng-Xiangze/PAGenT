@@ -9,7 +9,9 @@ try{
  const {default:ModelActivity}=await vite.ssrLoadModule('/src/ModelActivity.tsx');
  const {activityRecords,activityTimeline,activityKey,formatEventDuration,toolName}=await vite.ssrLoadModule('/src/activity.ts');
  const {friendlyError,disconnectedMessage}=await vite.ssrLoadModule('/src/errors.ts');
- const {presentReply,taskTiming}=await vite.ssrLoadModule('/src/presentation.ts');
+ const {lightLabel,presentReply,taskTiming}=await vite.ssrLoadModule('/src/presentation.ts');
+ assert.deepEqual([undefined,0,null,1,2].map(n=>lightLabel(n,'en')),['Unspecified','Dark','Open illumination','Up to 1 photon','Up to 2 photons']);
+ assert.deepEqual([undefined,0,null,2].map(n=>lightLabel(n,'zh')),['未指定光照','无光','光照','最多 2 个光子']);
  const now=100;
  const events=[
   {kind:'model_start',turn:'first',time:1,thinking:false},
@@ -162,6 +164,19 @@ try{
   {kind:'tool_end',time:120,tool:'verify_step',call_id:'legacy',result:{status:'accepted',event:{products:['legacy accepted product']}}},
   {kind:'tool_start',time:121,tool:'verify_step',call_id:'stopped',arguments:{products:['C']}},
  ];
+ const {default:VerifyStepActivity}=await vite.ssrLoadModule('/src/VerifyStepActivity.tsx');
+ const poolCard=(result,zh=true)=>renderToStaticMarkup(React.createElement(VerifyStepActivity,{
+  row:{type:'tool',tool:'verify_step',result:{pool:{},n:3,...result}},zh,duration:'1s',connectionLost:false,
+ }));
+ assert.match(poolCard({status:'waiting_for_commit'}),/第 3 步.*待提交/s);
+ assert.match(poolCard({status:'waiting_for_rearrangement_decision'},false),/Pending commit/);
+ const committed=poolCard({status:'accepted',accepted_step:2,commit_reason:'Proximity is uncertain.'});
+ assert.match(committed,/第 2 步.*保留依据.*Proximity is uncertain/s);
+ assert.doesNotMatch(committed,/不需要重排|待提交/);
+ const edited=poolCard({status:'accepted',accepted_step:2,commit_reason:'Charge is stabilized.',
+  electron_rearrangement:{requested:{bonds:[{atoms:[1,2],order:2}]}}},false);
+ assert.match(edited,/Rationale.*Charge is stabilized.*Electronic rearrangement.*#1–#2 → 2/s);
+ assert.match(poolCard({status:'accepted',rearrangement_decision:'none_needed',reason_no_rearrangement:'Old reason'},false),/Old reason/);
  const verificationTask={...task,started:110,turn_started:110,model_events:attemptEvents};
  for(const [lang,words] of [['zh',/已通过.*规则未匹配.*当前规则和状态下没有枚举到这一步.*待选定位点.*匹配 2 个候选反应.*验证前混合物.*工具错误.*引擎未能读取聚合物状态.*已中断/s],['en',/Accepted.*No rule match.*No event matched.*Site selection needed.*2 event matches.*Mixture before check.*Tool error.*Missing polymer state descriptor.*Interrupted/s]]){
   const markup=renderToStaticMarkup(React.createElement(ModelActivity,{task:verificationTask,lang,clock:now}));
@@ -169,13 +184,13 @@ try{
   assert.match(markup,/<p class="verify-step-summary" dir="auto">本步按原文显示。<\/p>.*species\.svg\?smiles=CC"/s);
   assert.match(markup,/data-verify-outcome="unmatched"[^>]*>.*This wording says accepted; the receipt still rejects it\./s);
   assert.match(markup,/<details class="verify-step-details"><summary>.*<p class="verify-edits"><strong>.*#1–#3/s);
-  assert.match(markup,/<details class="verify-step-details"><summary>[^<]+<\/summary><div class="verify-equation">.*species\.svg\?smiles=O%3DO"/s);
+  assert.match(markup,/<details class="verify-step-details"><summary>[^<]+<\/summary><div class="verify-equation">.*<span class="o2-species">³O₂<\/span>/s);
   assert.doesNotMatch(markup,/<details class="verify-step-details" open/);
   assert.equal((markup.match(/class="verify-equation"/g)||[]).length,6);
   assert.equal((markup.match(/class="tool-io"/g)||[]).length,6);
   assert.equal((markup.match(/data-verify-outcome="unmatched"/g)||[]).length,1);
   assert.match(markup,/species\.svg\?smiles=CC".*species\.svg\?smiles=CCO"/s);
-  assert.match(markup,/species\.svg\?smiles=O%3DO"[^>]*><span class="verify-species-count"> × 2<\/span>/);
+  assert.match(markup,/<span class="o2-species">³O₂<\/span><span class="verify-species-count"> × 2<\/span>/);
   assert.match(markup,/species\.svg\?smiles=C%3DC"/);
   assert.match(markup,/species\.svg\?smiles=%5BOH%5D"/);
   assert.match(markup,/species\.svg\?smiles=legacy%20accepted%20product"/);

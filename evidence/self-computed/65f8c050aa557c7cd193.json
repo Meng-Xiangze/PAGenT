@@ -1,0 +1,113 @@
+{
+  "id": "65f8c050aa557c7cd193",
+  "calculation": {
+    "smiles": "[O]O",
+    "multiplicity": 2
+  },
+  "result": {
+    "source": "自算",
+    "method": "UKS B3LYP-D3(BJ)/def2-SVP, gas, grid 3",
+    "protocol": "uks-minimum-v1",
+    "spin": 1,
+    "charge": 0,
+    "versions": {
+      "pyscf": "2.15.1",
+      "geometric": "1.1.1",
+      "rdkit": "2026.9.2",
+      "dftd3": "1.7.0"
+    },
+    "threads": 6,
+    "memory_mb": 2867,
+    "start_angstrom": [
+      [
+        "O",
+        [
+          1.0236204874604136,
+          -0.16177256956845323,
+          0.0
+        ]
+      ],
+      [
+        "O",
+        [
+          -0.1461578547487662,
+          0.42063417723563507,
+          -0.0
+        ]
+      ],
+      [
+        "H",
+        [
+          -0.8774626327116469,
+          -0.25886160766718136,
+          -0.0
+        ]
+      ]
+    ],
+    "stationary": {
+      "energy_Eh": -150.78649206398345,
+      "max_gradient_Eh_per_bohr": 9.261270523808207e-06,
+      "frequencies_cm1": [
+        1190.0920466337325,
+        1433.9938593941586,
+        3565.8572345883254
+      ],
+      "xyz_angstrom": [
+        [
+          1.0025376900894414,
+          -0.17668458942471205,
+          -1.2729333969003883e-14
+        ],
+        [
+          -0.16018002800914635,
+          0.4415329106657381,
+          -2.1715232067227255e-15
+        ],
+        [
+          -0.8410913768341082,
+          -0.2648205350433947,
+          -4.039508973341934e-16
+        ]
+      ],
+      "s2": 0.7525775846341762,
+      "thermal": {
+        "u_Eh": -150.76953388556143,
+        "h_Eh": -150.7685897010053,
+        "g_Eh": -150.79456801056116,
+        "symmetry_number": 1,
+        "lowest_real_cm1": 1190.0920466337325
+      }
+    },
+    "kind": "minimum",
+    "multiplicity": 2,
+    "scope": "One UKS minimum at specified multiplicity. No ground-state ordering, excited state, barrier or crossing inferred.",
+    "thermochemistry": {
+      "model": "RRHO",
+      "temperature_K": 298.15,
+      "pressure_Pa": 100000,
+      "standard_state": "ideal gas",
+      "pyscf": "2.15.1",
+      "symmetry_tolerance": 0.01,
+      "electronic_degeneracy": 2
+    },
+    "spin_check": {
+      "multiplicity": 2,
+      "s2": 0.7525775846341762,
+      "expected_s2": 0.75,
+      "tolerance": 0.1
+    },
+    "energies": [
+      {
+        "point": "minimum",
+        "single_point_Eh": -150.78649206398345,
+        "u_Eh": -150.76953388556143,
+        "h_Eh": -150.7685897010053,
+        "g_Eh": -150.79456801056116,
+        "zpe_Eh": 0.01410172807255505,
+        "zpe_scale": 1.0,
+        "corrected_Eh": -150.7723903359109
+      }
+    ],
+    "conditions": "Gas, multiplicity 2. SPE at the optimized geometry, same method. Unscaled harmonic ZPE from real modes only. RRHO, 298.15 K, 100000 Pa (1 bar), ideal gas standard state. U, H and G are absolute totals including ZPE. Imaginary modes excluded. No low-frequency cutoff. Very soft modes can strongly affect G."
+  }
+}

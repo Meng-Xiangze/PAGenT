@@ -1,121 +1,121 @@
-"""Validate depictable chat structures without applying a reaction or chemical policy."""
-from collections import Counter
+"""Engine-side structures of accepted steps for the page: SMILES of each pool molecule and the O2 term labels.
+
+The model does not draw reactions. The page shows the structures the engine verified.
+"""
 from rdkit import Chem, rdBase
 
 
-def _identity(molecule):
-    clean = Chem.Mol(molecule)
-    for atom in clean.GetAtoms():
-        atom.SetAtomMapNum(0)
-    clean = Chem.RemoveHs(clean)
-    return Chem.MolToSmiles(clean, isomericSmiles=True)
-
-
-def _facts(molecule):
-    atoms = Counter((a.GetSymbol(), a.GetIsotope()) for a in Chem.AddHs(molecule).GetAtoms())
-    return (atoms, sum(a.GetFormalCharge() for a in molecule.GetAtoms()),
-            sum(a.GetNumRadicalElectrons() for a in molecule.GetAtoms()))
-
-
-def _reactant_mismatches(molecules, rows):
-    available = {}
+def depiction_smiles(molecule):
+    """Use the same tetrahedral ligand order and continuation sites as endpoint checks."""
+    from .endpoints import graph
+    if not isinstance(molecule, dict) or not molecule.get('atoms'):
+        return None
     with rdBase.BlockLogs():
-        for row in rows:
-            source = row.get('smiles') or row.get('mapped_smiles')
-            mol = Chem.MolFromSmiles(source) if source else None
-            if mol is None:
-                continue
-            for frag in Chem.GetMolFrags(mol, asMols=True):
-                key = _identity(frag)
-                if key not in available:
-                    atoms, charge, radicals = _facts(frag)
-                    available[key] = [0, atoms, charge, radicals]
-                available[key][0] += 1
-    mismatches = []
-    for index, molecule in enumerate(molecules, 1):
-        for frag in Chem.GetMolFrags(molecule, asMols=True):
-            key = _identity(frag)
-            if key in available and available[key][0]:
-                available[key][0] -= 1
-                continue
-            atoms, charge, radicals = _facts(frag)
-            candidates = []
-            heavy = {k:v for k,v in atoms.items() if k[0]!='H'}
-            for exact, (count, expected, expected_charge, expected_radicals) in available.items():
-                if {k:v for k,v in expected.items() if k[0]!='H'} != heavy:
-                    continue
-                candidates.append({
-                    'recorded_smiles':exact, 'remaining_count':count,
-                    'hydrogen_delta':sum(v for k,v in atoms.items() if k[0]=='H')-
-                                     sum(v for k,v in expected.items() if k[0]=='H'),
-                    'formal_charge_delta':charge-expected_charge,
-                    'unpaired_electron_delta':radicals-expected_radicals,
-                })
-            candidates.sort(key=lambda c: (abs(c['hydrogen_delta']), abs(c['formal_charge_delta']),
-                                           abs(c['unpaired_electron_delta']), c['recorded_smiles']))
-            mismatches.append({'reactant_number':index, 'submitted_smiles':key,
-                               'same_heavy_atom_inventory':candidates[:3]})
-    return mismatches
+        try:
+            mol = graph(molecule, keep_hs=True)
+            for atom in mol.GetAtoms():
+                if atom.HasProp('number'):
+                    atom.SetAtomMapNum(atom.GetIntProp('number'))
+            return Chem.MolToSmiles(mol)
+        except (KeyError, ValueError, TypeError, RuntimeError):
+            return None
 
 
-def _balance_delta(reactants, products):
-    delta = Counter()
-    charge = 0
-    for sign, molecules in ((-1, reactants), (1, products)):
-        for mol in molecules:
-            atoms, formal_charge, _ = _facts(mol)
-            for k,n in atoms.items():
-                delta[k] += sign*n
-            charge += sign*formal_charge
-    return {'atoms': {f'{isotope or ""}{element}':n for (element,isotope),n in sorted(delta.items()) if n},
-            'formal_charge':charge}
+def pool_species(pool):
+    """Ordered species and oxygen terms from a retained receipt, before any reaction."""
+    return [dict(smiles=depiction_smiles(m), term=_o2_term_of(m), sites=m.get('open_sites', []))
+            for m in pool.get('molecules', [])]
 
 
-def draw_chemistry(args, language='zh', *, mixture=None):
-    reactants = args.get('reactants') or []
-    products = args.get('products') or []
-    zh = language != 'en'
-    parser = Chem.SmilesParserParams()
-    parser.removeHs = False
-    parsed = {'reactants': [], 'products': []}
-    for side, items in (('reactants', reactants), ('products', products)):
-        for index, smiles in enumerate(items, 1):
-            with rdBase.BlockLogs():
-                molecule = (Chem.MolFromSmiles(smiles, parser)
-                            if isinstance(smiles, str) and smiles.strip() else None)
-            if molecule is None or not 0 < molecule.GetNumAtoms() <= 300:
-                return {'status': 'rejected', 'reason_code': 'structure_not_drawable',
-                        'reason': ('This structure cannot be drawn. Check its SMILES or show a clearly labeled local fragment.'),
-                        'side': side, 'item_number': index, 'state_changed': False}
-            parsed[side].append(molecule)
-    if not reactants:
-        return {'status': 'rejected', 'reason_code': 'missing_structure',
-                'reason': 'Provide at least one structure.',
-                'state_changed': False}
-    basis = args.get('basis') or ('current' if mixture and products else 'illustration')
-    caption = (args.get('caption') or '').strip()
-    checked = {}
-    if products and basis == 'current':
-        if not mixture:
-            return {'status':'rejected','reason_code':'no_current_state','state_changed':False,
-                    'reason':'There is no recorded current mixture.'}
-        checked = {'reference_prefix':mixture['prefix_digest']}
-        mismatches = _reactant_mismatches(parsed['reactants'],mixture['species'])
-        if mismatches:
-            return {'status':'rejected','reason_code':'reactants_do_not_match_current_state',
-                    'reason':('Drawn reactants do not match the current verified mixture. Copy each reactant from reactant_mismatches[].same_heavy_atom_inventory[].recorded_smiles, or from the mixture smiles. Do not add or remove atoms, hydrogens, or radicals to force a match. Deltas are drawn minus recorded.'),
-                    'state_changed':False,'reaction_verified':False,
-                    'reactant_mismatches':mismatches,**checked}
-        delta = _balance_delta(parsed['reactants'],parsed['products'])
-        if delta['atoms'] or delta['formal_charge']:
-            return {'status':'rejected','reason_code':'drawing_not_balanced',
-                    'reason':('Drawn reactants and products do not balance. Deltas are products minus reactants.'),
-                    'state_changed':False,'reaction_verified':False,'balance_delta':delta,**checked}
-        checked['reactants_match_current_state'] = True
-    if products:
-        label = (('候选步骤，未验证。' if zh else 'Proposed step, not verified.') if checked else
-                 ('独立示意，未验证。' if zh else 'Standalone illustration, not verified.'))
-        caption = (label+' '+caption).strip()
-    return {'status': 'drawn', 'state_changed': False, 'reaction_verified': False, 'basis':basis, **checked,
-            'chemical_drawing': {'kind': 'reaction' if products else 'structure',
-                                 'reactants': reactants, 'products': products, 'caption':caption}}
+def _o2_term_of(molecule):
+    """The recorded term of a neutral O2 pool molecule, else None."""
+    from .pool_step import _is_written_o2, _oxygen_term
+    return _oxygen_term(molecule) if _is_written_o2(molecule) else None
+
+
+def _is_o2_key(key):
+    return key in ('O=O', '[O][O]')
+
+
+O2_TERM_LABELS = {'unknown': 'O₂ (?)', 'X3Sigma_g-': '³O₂', 'triplet': '³O₂', 'a1Delta_g': '¹O₂', 'b1Sigma_g+': '¹O₂ (b¹Σg⁺)'}
+
+
+def o2_state_change_fields(reactants, products, reactant_terms, product_terms, rule_id=None):
+    """Compact drawing fields for a step that only changes the O2 electronic term.
+
+    One O2 on each side, same structure, different recorded terms. Other steps
+    are left as a before/after pair.
+    """
+    if len(reactants or []) != 1 or len(products or []) != 1:
+        return None
+    if not (_is_o2_key(page_species_key(reactants[0])) and _is_o2_key(page_species_key(products[0]))):
+        return None
+    src = (reactant_terms or [None] + [])[0] if reactant_terms else None
+    dst = (product_terms or [None] + [])[0] if product_terms else None
+    left, right = O2_TERM_LABELS.get(src), O2_TERM_LABELS.get(dst)
+    if not left or not right or src == dst:
+        return None
+    fields = {
+        'presentation': 'o2_state_change',
+        'state_change': {'from': src, 'to': dst, 'label': left + ' → ' + right},
+    }
+    if isinstance(rule_id, str) and rule_id:
+        fields['rule_id'] = rule_id
+    return fields
+
+
+def page_reaction_view(record):
+    """The page still reads reaction_view.before and after as SMILES strings."""
+    if not isinstance(record, dict) or record.get('reaction_view'):
+        return None
+    before = record.get('before') if isinstance(record.get('before'), dict) else None
+    after = record.get('after') if isinstance(record.get('after'), dict) else None
+    if not before or not after:
+        return None
+    replaced = record.get('replaced') if isinstance(record.get('replaced'), dict) else {}
+    consumed = [mol_id for mol_id in replaced.get('consumed_mol_ids') or [] if isinstance(mol_id, str)]
+    created = [row.get('mol_id') for row in replaced.get('new_molecules') or []
+               if isinstance(row, dict) and isinstance(row.get('mol_id'), str)]
+    before_by = {row.get('mol_id'): row for row in before.get('molecules') or [] if isinstance(row, dict)}
+    after_by = {row.get('mol_id'): row for row in after.get('molecules') or [] if isinstance(row, dict)}
+    if consumed or created:
+        before_mols = [before_by[mol_id] for mol_id in consumed if mol_id in before_by]
+        after_mols = [after_by[mol_id] for mol_id in created if mol_id in after_by]
+    else:
+        before_mols = [row for row in before.get('molecules') or [] if isinstance(row, dict)]
+        after_mols = [row for row in after.get('molecules') or [] if isinstance(row, dict)]
+    smiles_before = [depiction_smiles(row) for row in before_mols]
+    smiles_after = [depiction_smiles(row) for row in after_mols]
+    if any(value is None for value in smiles_before + smiles_after):
+        return None
+    view = {'before': smiles_before, 'after': smiles_after}
+    for side, mols in (('before', before_mols), ('after', after_mols)):
+        terms = [_o2_term_of(row) for row in mols]
+        if any(terms):
+            view[side + '_terms'] = terms
+    change = o2_state_change_fields(
+        smiles_before, smiles_after,
+        view.get('before_terms'), view.get('after_terms'),
+        record.get('rule_id') if isinstance(record.get('rule_id'), str) else None)
+    if change:
+        view.update(change)
+    return view
+
+
+def page_species_key(smiles):
+    """Same structure on the page, ignoring atom maps.
+
+    Written [H] and unwritten hydrogen on that atom are the same structure
+    here. The page draws both as ordinary hydrogen.
+    """
+    if not isinstance(smiles, str) or not smiles.strip():
+        return None
+    params = Chem.SmilesParserParams()
+    params.removeHs = False
+    with rdBase.BlockLogs():
+        mol = Chem.MolFromSmiles(smiles, params)
+        if mol is None:
+            return None
+        for atom in mol.GetAtoms():
+            atom.SetAtomMapNum(0)
+        return Chem.MolToSmiles(Chem.RemoveHs(mol))

@@ -3,7 +3,7 @@ from copy import deepcopy
 import html,json,re,hashlib,math
 from pathlib import Path
 from .notation import condensed,equation
-from .species_svg import apply_short_carbon_labels,decorate_boundaries,depict_coordinates,emphasize_formal_charges,mark_unpaired_electrons,mol_svg_drawer,prepare_draw_options,skeletal_mol
+from .species_svg import apply_short_carbon_labels,decorate_boundaries,depict_coordinates,emphasize_formal_charges,enlarge_dummy_asterisks,mark_unpaired_electrons,mol_svg_drawer,prepare_draw_options,skeletal_mol
 from statistics import median
 RENDERER_SHA256=hashlib.sha256(Path(__file__).read_bytes()+Path(__file__).with_name('notation.py').read_bytes()+Path(__file__).with_name('species_svg.py').read_bytes()).hexdigest()
 from collections import Counter
@@ -92,7 +92,7 @@ def molecule(network,token):
  return Chem.Mol(raw) if isinstance(raw,Chem.Mol) else Chem.MolFromSmiles(raw,params)
 
 def continuation_info(descriptor,port):
- from disk_backend.src.polymer_context import boundary_provenance
+ from pagent_engine.polymer_context import boundary_provenance
  kind,namespace,external=boundary_provenance(descriptor,port)
  return {'kind':kind,'infinite':kind=='infinite','label':'J'+digest([namespace,external])[:3].upper()}
 
@@ -147,7 +147,7 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  pictured=_display_oxygen(full) if descriptor.get('kind')=='oxygen_electronic_state' else full
  raw=skeletal_mol(pictured,set(focus)|set(show_h_maps))
  ports=snapshot.get('open_ports',[])
- from disk_backend.src.polymer_context import resolved_boundary_ports
+ from pagent_engine.polymer_context import resolved_boundary_ports
  resolved=dict(resolved_boundary_ports(raw,ports))
  unresolved_count=len(ports)-len(resolved)
  for index,port in list(resolved.items()):
@@ -207,7 +207,8 @@ def draw(network,token,anchors,focus=(),maps=False,mono=False,compact=True,edits
  drawer.FinishDrawing();svg=emphasize_formal_charges(drawer.GetDrawingText())
  svg,marker_points=decorate_boundaries(svg,mol,drawer,port_markers)
  svg,radical_points=mark_unpaired_electrons(svg,mol,drawer)
- marker_points=list(marker_points)+radical_points
+ svg,star_points=enlarge_dummy_asterisks(svg,mol,drawer)
+ marker_points=list(marker_points)+radical_points+star_points
  circles=[]
  for atom in raw.GetAtoms():
   m=atom.GetAtomMapNum()
@@ -277,7 +278,7 @@ def _window_source(network,window,undo,keep):
  are then removed. Those repeat units stay so the unified window length is
  preserved.
  """
- from disk_backend.src.polymer_context import PolymerContext,graph_to_mol
+ from pagent_engine.polymer_context import PolymerContext,graph_to_mol
  desc=deepcopy(network.descriptor(window))
  ctx=PolymerContext.from_snapshot(desc['snapshot'])
  for edge in reversed(undo):
@@ -317,7 +318,7 @@ def _chemical_step(edge):
  return bool(edge.get('physical_event', kind!='context_expansion'))
 
 def view(result,trace=(),settings=None,network=None):
- from disk_backend.src.mechanism_io import _network
+ from pagent_engine.mechanism_io import _network
  from polymer_mechanism_agent.cutoff_depiction import resolved_cutoffs
  settings=settings or {}
  if network is None:network=_network(result)

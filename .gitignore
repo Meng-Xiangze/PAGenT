@@ -1,30 +1,34 @@
+# Environments and generated files
 __pycache__/
 *.py[cod]
-.venv/
-.env
-outputs/*.json
-outputs/*.png
-outputs/*.pdf
-outputs/*.zip
-work/
-
-node_modules/
 *.egg-info/
-workbench/build/
-workbench/dist/
+.venv/
+.dft/
+.pytest_cache/
+node_modules/
+build/
+dist/
+/workbench/polymer_pathway_ui/static/
 
-# Local credentials and private workbench state. Never commit these.
+# Local credentials
+.env
 .env.*
 !.env.example
 !.env.sample
 connection.json
 mechanism_agent_private/
+
+# Personal workspaces, research state and provider replies
+work/
+/outputs/
+/workspace/
 polymer_ui/
 local_run/
-
-# Release packaging output. Never commit a built zip or wheelhouse.
-/dist/
-/PAGenT/
+*.sqlite3*
+*.checkpoint.json.gz
+last-reply.json
+ledger.jsonl
+unreconciled.json
 session.json
 model_events.jsonl
-**/tasks/[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]/
+tasks/

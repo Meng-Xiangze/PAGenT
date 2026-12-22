@@ -1,4 +1,5 @@
 """Small cached RDKit renderings of the exact species returned in tool receipts."""
+from collections import Counter
 from functools import lru_cache
 from math import hypot
 import re
@@ -125,38 +126,289 @@ def emphasize_formal_charges(svg):
     return ''.join(parts)
 
 
-def mark_unpaired_electrons(svg, mol, drawer):
-    """Draw one filled dot per unpaired electron."""
+def _segment_distance(px, py, ax, ay, bx, by):
+    dx, dy = bx-ax, by-ay
+    span = dx*dx+dy*dy
+    t = 0.0 if span < 1e-9 else max(0.0, min(1.0, ((px-ax)*dx+(py-ay)*dy)/span))
+    return hypot(px-(ax+t*dx), py-(ay+t*dy))
+
+
+def _radical_dot_positions(origin, count, radius, gap, segments, atoms, taken, own_bonds):
+    """Dots beside the atom, in the clearest direction away from every bond.
+
+    Candidate directions go round the atom. Each is scored by how far its dots
+    stay from every drawn bond, every other atom and dots already placed.
+    Among equally clear directions the middle of the widest gap between this
+    atom's own bonds wins. Depiction only.
+    """
+    from math import atan2, cos, pi, sin
+    angles = sorted(atan2(y-origin.y, x-origin.x) for x, y in own_bonds)
+    if angles:
+        widest, preferred = -1.0, -pi/2
+        for i, angle in enumerate(angles):
+            following = angles[(i+1) % len(angles)] + (2*pi if i+1 == len(angles) else 0)
+            if following-angle > widest+1e-6:
+                widest, preferred = following-angle, angle+(following-angle)/2
+    else:
+        preferred = -pi/2
+    shown = min(count, 3)
+    best = None
+    for step in range(72):
+        angle = preferred+(((step+1)//2)*(2*pi/72))*(1 if step % 2 else -1)
+        vx, vy = cos(angle), sin(angle)
+        dots = []
+        for index in range(shown):
+            shift = (index-(shown-1)/2)*(radius*2.4)
+            dots.append((origin.x+vx*gap-vy*shift, origin.y+vy*gap+vx*shift))
+        clear = min([_segment_distance(x, y, *seg) for x, y in dots for seg in segments] +
+                    [hypot(x-ax, y-ay) for x, y in dots for ax, ay in atoms] +
+                    [hypot(x-tx, y-ty)-radius for x, y in dots for tx, ty in taken] + [1e9])
+        # Clearance beyond about two dot radii is all the same to a reader.
+        score = min(clear, radius*2.2)
+        off = abs((angle-preferred+pi) % (2*pi)-pi)
+        if best is None or score > best[0]+1e-6 or (abs(score-best[0]) <= 1e-6 and off < best[1]):
+            best = (score, off, dots)
+    return best[2]
+
+
+def _figure_metrics(mol, drawer):
+    """Median bond length and the unpaired-electron dot radius for this figure."""
     coords = [drawer.GetDrawCoords(i) for i in range(mol.GetNumAtoms())]
-    lengths = [hypot(coords[b.GetBeginAtomIdx()].x-coords[b.GetEndAtomIdx()].x,
-                     coords[b.GetBeginAtomIdx()].y-coords[b.GetEndAtomIdx()].y)
-               for b in mol.GetBonds()]
-    lengths = [value for value in lengths if value > 1]
+    lengths = []
+    for bond in mol.GetBonds():
+        a, b = coords[bond.GetBeginAtomIdx()], coords[bond.GetEndAtomIdx()]
+        length = hypot(a.x-b.x, a.y-b.y)
+        if length > 1:
+            lengths.append(length)
     scale = sorted(lengths)[len(lengths)//2] if lengths else 28
     radius = max(4.6, min(6.2, scale * 0.18))
+    return coords, scale, radius
+
+
+def mark_unpaired_electrons(svg, mol, drawer):
+    """Draw one filled dot per unpaired electron, beside its atom and off every bond."""
+    coords, scale, radius = _figure_metrics(mol, drawer)
+    segments = [(coords[b.GetBeginAtomIdx()].x, coords[b.GetBeginAtomIdx()].y,
+                 coords[b.GetEndAtomIdx()].x, coords[b.GetEndAtomIdx()].y) for b in mol.GetBonds()]
     dots, points = [], []
     for atom in mol.GetAtoms():
         count = atom.GetNumRadicalElectrons()
         if count <= 0:
             continue
         origin = coords[atom.GetIdx()]
-        neighbors = [coords[other.GetIdx()] for other in atom.GetNeighbors()]
-        vx = sum(origin.x-point.x for point in neighbors)
-        vy = sum(origin.y-point.y for point in neighbors)
-        if hypot(vx, vy) < 1e-6:
-            vx, vy = 0.0, -1.0
-        length = hypot(vx, vy)
-        vx, vy = vx/length, vy/length
+        own = [(coords[other.GetIdx()].x, coords[other.GetIdx()].y) for other in atom.GetNeighbors()]
+        others = [(point.x, point.y) for i, point in enumerate(coords) if i != atom.GetIdx()]
         gap = max(radius+9, scale*0.48)
-        shown = min(count, 3)
-        for index in range(shown):
-            shift = (index-(shown-1)/2)*(radius*2.4)
-            cx, cy = origin.x+vx*gap-vy*shift, origin.y+vy*gap+vx*shift
+        for cx, cy in _radical_dot_positions(origin, count, radius, gap, segments, others, points, own):
             dots.append(f'<circle class="radical-dot" cx="{cx:.2f}" cy="{cy:.2f}" r="{radius:.2f}" fill="#111111"><title>unpaired electron</title></circle>')
             points.append((cx, cy))
     if not dots:
         return svg, []
     return svg.replace('</svg>', ''.join(dots)+'</svg>'), points
+
+
+_PATH_TAG = re.compile(r"<path\b([^>]*)/>", re.S)
+_TEXT_TAG_STAR = re.compile(r"<text\b([^>]*)>\s*\*\s*</text>")
+_CLASS_ATTR = re.compile(r"""\bclass=(['"])(.*?)\1""")
+_D_ATTR = re.compile(r"""\bd=(['"])(.*?)\1""", re.S)
+_NUM = re.compile(r"[-+]?(?:\d+\.\d+|\d+\.|\.\d+|\d+)(?:[eE][-+]?\d+)?")
+# A browser sans-serif asterisk. Measured on the ink, not the em box:
+# about 0.47em wide and 0.40em tall, centred 0.23em right of the text
+# origin and 0.53em above the baseline.
+_STAR_INK_WIDTH = 0.47
+_STAR_INK_ABOVE = 0.53
+_STAR_INK_RIGHT = 0.23
+
+
+def _path_points(d):
+    nums = [float(value) for value in _NUM.findall(d)]
+    if len(nums) < 2 or len(nums) % 2:
+        return None
+    return list(zip(nums[0::2], nums[1::2]))
+
+
+def _write_points(d, points):
+    """Replace coordinate numbers and leave commands, commas and spaces."""
+    matches = list(_NUM.finditer(d))
+    if len(matches) != len(points)*2:
+        return None
+    pieces, last = [], 0
+    for index, match in enumerate(matches):
+        x, y = points[index//2]
+        pieces.append(d[last:match.start()])
+        pieces.append(f'{(x if index % 2 == 0 else y):.2f}')
+        last = match.end()
+    pieces.append(d[last:])
+    return ''.join(pieces)
+
+
+def _bbox(points):
+    xs = [x for x, _ in points]
+    ys = [y for _, y in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _pull_bond_end(points, cx, cy, clearance):
+    """Stop the bond at the edge of the enlarged asterisk, along the bond."""
+    if len(points) < 2:
+        return points
+    ends = []
+    if hypot(points[0][0]-cx, points[0][1]-cy) < clearance-0.05:
+        ends.append(0)
+    if hypot(points[-1][0]-cx, points[-1][1]-cy) < clearance-0.05:
+        ends.append(len(points)-1)
+    if not ends:
+        return points
+    index = min(ends, key=lambda i: hypot(points[i][0]-cx, points[i][1]-cy))
+    neighbor = points[1] if index == 0 else points[index-1]
+    ax, ay = points[index]
+    bx, by = neighbor
+    dx, dy = bx-ax, by-ay
+    span = hypot(dx, dy)
+    if span < 1e-6:
+        return points
+    # Smallest step from the near end toward the other end that reaches the clearance.
+    fx, fy = ax-cx, ay-cy
+    disc = (2*(fx*dx+fy*dy))**2 - 4*(dx*dx+dy*dy)*(fx*fx+fy*fy-clearance*clearance)
+    if disc < 0:
+        return points
+    root = disc**0.5
+    denom = 2*(dx*dx+dy*dy)
+    steps = [(-2*(fx*dx+fy*dy)-root)/denom, (-2*(fx*dx+fy*dy)+root)/denom]
+    steps = [step for step in steps if 0 < step < 1]
+    if not steps:
+        return points
+    step = min(steps)
+    # Keep a visible stub when the bond itself is shorter than the mark.
+    step = min(step, max(0.0, (span-4.0)/span))
+    if step <= 0:
+        return points
+    moved = list(points)
+    moved[index] = (ax+step*dx, ay+step*dy)
+    return moved
+
+
+def enlarge_dummy_asterisks(svg, mol, drawer):
+    """Draw each chain-end asterisk about as large as the radical dot.
+
+    RDKit's dummy glyph is a few pixels across. The unpaired-electron dot
+    drawn beside an atom is roughly twice that. Scale the asterisk in place,
+    in its own colour, and stop the attached bond at the new edge. A blanked
+    continuation mark is not an asterisk and is left alone. Depiction only.
+    """
+    _, _, radius = _figure_metrics(mol, drawer)
+    target = 2*radius
+    clearance = target/2 + max(1.2, radius*0.22)
+    stars = {}
+    for index, atom in enumerate(mol.GetAtoms()):
+        if atom.GetAtomicNum() != 0:
+            continue
+        stars[index] = None
+    if not stars:
+        return svg, []
+    edits, extra = [], []
+
+    def add_star(index, cx, cy, size):
+        if size <= 0 or size >= target*0.92:
+            return False
+        stars[index] = (cx, cy)
+        half = target/2
+        extra.extend(((cx-half, cy-half), (cx+half, cy+half)))
+        return True
+
+    for match in _PATH_TAG.finditer(svg):
+        attrs = match.group(1)
+        kind = _CLASS_ATTR.search(attrs)
+        drawn = _D_ATTR.search(attrs)
+        if not kind or not drawn:
+            continue
+        tokens = kind.group(2).split()
+        atom_tokens = [token for token in tokens if token.startswith('atom-')]
+        bond = any(token.startswith('bond-') for token in tokens)
+        if bond or len(atom_tokens) != 1:
+            continue
+        index = int(atom_tokens[0].split('-', 1)[1])
+        if index not in stars:
+            continue
+        points = _path_points(drawn.group(2))
+        if not points:
+            continue
+        x0, y0, x1, y1 = _bbox(points)
+        size = max(x1-x0, y1-y0)
+        cx, cy = (x0+x1)/2, (y0+y1)/2
+        if not add_star(index, cx, cy, size):
+            continue
+        scale = target/size
+        moved = [(cx+(x-cx)*scale, cy+(y-cy)*scale) for x, y in points]
+        rewritten = _write_points(drawn.group(2), moved)
+        if rewritten is None:
+            continue
+        edits.append((match.start(1)+drawn.start(2), match.start(1)+drawn.end(2), rewritten))
+
+    for match in _TEXT_TAG_STAR.finditer(svg):
+        attrs = match.group(1)
+        kind = _CLASS_ATTR.search(attrs)
+        if not kind:
+            continue
+        tokens = kind.group(2).split()
+        if len(tokens) != 1 or not tokens[0].startswith('atom-'):
+            continue
+        index = int(tokens[0].split('-', 1)[1])
+        if index not in stars or stars[index] is not None:
+            continue
+        x = re.search(r"""\bx=(['"])([0-9.]+)\1""", attrs)
+        y = re.search(r"""\by=(['"])([0-9.]+)\1""", attrs)
+        size = _FONT_SIZE.search(attrs)
+        if not x or not y or not size:
+            continue
+        font = float(size.group(1))
+        cx = float(x.group(2))+_STAR_INK_RIGHT*font
+        cy = float(y.group(2))-_STAR_INK_ABOVE*font
+        ink = max(_STAR_INK_WIDTH*font, 0.40*font)
+        if not add_star(index, cx, cy, ink):
+            continue
+        scale = target/ink
+        edits.append((match.start(), match.end(),
+                      f'<g transform="translate({cx:.2f} {cy:.2f}) scale({scale:.3f}) translate({-cx:.2f} {-cy:.2f})">{match.group(0)}</g>'))
+
+    placed = {index: centre for index, centre in stars.items() if centre}
+    if placed:
+        for match in _PATH_TAG.finditer(svg):
+            attrs = match.group(1)
+            kind = _CLASS_ATTR.search(attrs)
+            drawn = _D_ATTR.search(attrs)
+            if not kind or not drawn:
+                continue
+            tokens = kind.group(2).split()
+            if not any(token.startswith('bond-') for token in tokens):
+                continue
+            touched = [int(token.split('-', 1)[1]) for token in tokens
+                       if token.startswith('atom-') and int(token.split('-', 1)[1]) in placed]
+            if len(touched) != 1:
+                continue
+            points = _path_points(drawn.group(2))
+            if not points:
+                continue
+            cx, cy = placed[touched[0]]
+            moved = _pull_bond_end(points, cx, cy, clearance)
+            if moved == points:
+                continue
+            rewritten = _write_points(drawn.group(2), moved)
+            if rewritten is None:
+                continue
+            edits.append((match.start(1)+drawn.start(2), match.start(1)+drawn.end(2), rewritten))
+
+    if not edits:
+        return svg, extra
+    parts, last = [], 0
+    for start, end, text in sorted(edits, key=lambda item: item[0]):
+        if start < last:
+            continue
+        parts.append(svg[last:start])
+        parts.append(text)
+        last = end
+    parts.append(svg[last:])
+    return ''.join(parts), extra
 
 
 def apply_short_carbon_labels(mol, drawer):
@@ -382,15 +634,54 @@ def decorate_boundaries(svg, mol, drawer, kinds, stroke_width=1.5):
     return svg.replace('</svg>', ''.join(marks)+'</svg>'), endpoints
 
 
+O2_TERM_LABELS = {'unknown': 'O₂ (?)', 'X3Sigma_g-': '³O₂', 'a1Delta_g': '¹O₂', 'b1Sigma_g+': '¹O₂ (b¹Σg⁺)'}
+
+
+def o2_term_svg(term):
+    """Draw only the O2 electronic-state name, in the species slot. No O=O structure."""
+    label = O2_TERM_LABELS.get(term)
+    if not label:
+        return None
+    text = label.encode('ascii', 'xmlcharrefreplace').decode('ascii')
+    w, h = 80, 56
+    return (
+        "<?xml version='1.0' encoding='iso-8859-1'?>\n"
+        f"<svg version='1.1' xmlns='http://www.w3.org/2000/svg' width='{w}px' height='{h}px' viewBox='0 0 {w} {h}'>\n"
+        f"<text class='o2-term' x='{w/2:.1f}' y='{h/2 + 10:.1f}' text-anchor='middle' "
+        f"style='font-family:sans-serif;font-size:28px;font-weight:600;fill:#000000'>{text}</text>\n"
+        "</svg>"
+    )
+
+
+def _smiles_is_neutral_o2(smiles):
+    stripped = re.sub(r':\d+', '', smiles or '')
+    return stripped in ('O=O', '[O][O]', '[O]=[O]')
+
+
+def unpaired_sites(pool):
+    """One atom number per recorded unpaired electron. An empty tuple is an explicit zero."""
+    if not pool or not pool.get('molecules'):
+        return None
+    return tuple(sorted(a['number'] for m in pool['molecules'] for a in m['atoms']
+                        for _ in range(a.get('unpaired_electrons', 0))))
+
+
+def step_sites(receipt):
+    return {side: unpaired_sites(receipt.get(side)) for side in ('before', 'after')}
+
+
 @lru_cache(maxsize=256)
-def species_svg(smiles, boundaries=()):
+def species_svg(smiles, boundaries=(), term='', unpaired=None):
     from rdkit import Chem, rdBase
 
     if not 0 < len(smiles) <= 4096:
         raise ValueError('Unsupported structure length')
+    drawn = o2_term_svg(term if term in O2_TERM_LABELS else ('X3Sigma_g-' if _smiles_is_neutral_o2(smiles) else ''))
+    if drawn:
+        return drawn
     with rdBase.BlockLogs():
         params = Chem.SmilesParserParams()
-        params.removeHs = False
+        params.removeHs = params.parseName = params.allowCXSMILES = False
         mol = Chem.MolFromSmiles(smiles, params)
     if mol is None or not 0 < mol.GetNumAtoms() <= 200:
         raise ValueError('Cannot draw this molecular structure')
@@ -403,18 +694,25 @@ def species_svg(smiles, boundaries=()):
                  len([n for n in a.GetNeighbors() if n.GetAtomicNum() > 1]) == 1))}
     if len(markers) != len(requested):
         raise ValueError('Continuation marks must identify distinct ports or terminal heavy-atom caps')
+    # SMILES cannot encode every electronic configuration. The receipt takes
+    # precedence over valence inference on the numbered atoms of the display copy.
+    counts = Counter(unpaired) if unpaired is not None else None
     for atom in mol.GetAtoms():
+        number = atom.GetAtomMapNum()
+        if number and counts is not None:
+            atom.SetNumRadicalElectrons(counts[number])
         atom.SetAtomMapNum(0)
     depict_coordinates(mol)
-    width = min(780, max(120, 25 * mol.GetNumAtoms() + 72))
-    drawer = mol_svg_drawer(width, 130)
+    # Size from the actual drawing so a compact ring and an extended chain
+    # with the same atom count do not reserve the same horizontal space.
+    drawer = mol_svg_drawer(-1, -1)
     options = prepare_draw_options(drawer)
     options.clearBackground = False
-    options.padding = .12
+    options.padding = .05
     options.bondLineWidth = 2
-    options.fixedBondLength = 26
+    options.scalingFactor = 24
     options.maxFontSize = 21
-    options.minFontSize = 12
+    options.minFontSize = 19
     apply_short_carbon_labels(mol, drawer)
     for index in markers:
         if mol.GetAtomWithIdx(index).GetAtomicNum() == 0:
@@ -423,9 +721,60 @@ def species_svg(smiles, boundaries=()):
     drawer.FinishDrawing()
     svg, points = decorate_boundaries(drawer.GetDrawingText(), mol, drawer, markers, 1.5)
     svg, radical_points = mark_unpaired_electrons(svg, mol, drawer)
-    points = list(points)+radical_points
-    if points:
-        x0 = min([0.] + [x - 8 for x, _ in points]); y0 = min([0.] + [y - 8 for _, y in points])
-        x1 = max([float(width)] + [x + 8 for x, _ in points]); y1 = max([130.] + [y + 8 for _, y in points])
-        svg = re.sub(r"viewBox=['\"][^'\"]+['\"]", f'viewBox="{x0:.2f} {y0:.2f} {x1-x0:.2f} {y1-y0:.2f}"', svg, count=1)
-    return svg
+    svg, star_points = enlarge_dummy_asterisks(svg, mol, drawer)
+    points = list(points)+radical_points+star_points
+    left, top, right, bottom = _bbox([(0, 0), (drawer.Width(), drawer.Height()), *points])
+    width, height = max(68, right-left+16), max(96, bottom-top+16)
+    x, y = (left+right-width)/2, (top+bottom-height)/2
+    size = f'width="{width*.72:.2f}px" height="{height*.72:.2f}px" viewBox="{x:.2f} {y:.2f} {width:.2f} {height:.2f}"'
+    return re.sub(r"""width=['"][^'"]+['"]\s+height=['"][^'"]+['"]\s+viewBox=['"][^'"]+['"]""", size, svg, count=1)
+
+
+def _parse_species(smiles):
+    from rdkit import Chem, rdBase
+    if not 0 < len(smiles) <= 4096:
+        raise ValueError('Unsupported structure length')
+    with rdBase.BlockLogs():
+        params = Chem.SmilesParserParams()
+        params.removeHs = False
+        mol = Chem.MolFromSmiles(smiles, params)
+    if mol is None or not 0 < mol.GetNumAtoms() <= 200:
+        raise ValueError('Cannot draw this molecular structure')
+    return skeletal_mol(mol)
+
+
+@lru_cache(maxsize=64)
+def preview_conformer(smiles):
+    """One display conformer. Keep polymer ports and atom indices in the returned graph."""
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+    mol = _parse_species(smiles)
+    if len(Chem.GetMolFrags(mol)) != 1:
+        raise ValueError('Select one species')
+    ports = set()
+    for atom in mol.GetAtoms():
+        if atom.GetAtomicNum() == 0:
+            # Use a terminal carbon to place a continuation marker during embedding only.
+            ports.add(atom.GetIdx())
+            atom.SetAtomicNum(6)
+            atom.SetNoImplicit(False)
+    Chem.SanitizeMol(mol)
+    mol = Chem.AddHs(mol)
+    params = AllChem.ETKDGv3()
+    params.randomSeed = 1701
+    params.numThreads = 1
+    params.maxIterations = 25
+    params.timeout = 5
+    if AllChem.EmbedMolecule(mol, params) < 0:
+        raise ValueError('No display geometry')
+    from dft.protocol import matches_geometry
+    if not matches_geometry(mol, mol.GetConformer()):
+        raise ValueError('Stereo not retained')
+    keep = [a.GetIdx() for a in mol.GetAtoms()
+            if a.GetAtomicNum() != 1 or not any(n.GetIdx() in ports for n in a.GetNeighbors())]
+    index = {n: i for i, n in enumerate(keep)}
+    return dict(elements=['*' if i in ports else mol.GetAtomWithIdx(i).GetSymbol() for i in keep],
+                numbers=[mol.GetAtomWithIdx(i).GetAtomMapNum() for i in keep],
+                xyz=mol.GetConformer().GetPositions()[keep].tolist(),
+                bonds=[[index[i], index[j], b.GetBondTypeAsDouble()] for b in mol.GetBonds()
+                       for i, j in [(b.GetBeginAtomIdx(), b.GetEndAtomIdx())] if i in index and j in index])

@@ -382,13 +382,14 @@ def _report_header(title, settings, lede=''):
          +(f'<p class="report-lede">{html.escape(lede)}</p>' if lede else '')+'</header>')
 
 def report(v,verification,language,settings,*,fragment=False):
+ from polymer_mechanism_agent.reporting import illumination_label
  l=LABELS[language];job=v['job'];zh=language=='zh';conditions=job.get('conditions',{});limits=job.get('search',{})
  target=job.get('target',{});reagents=job.get('reactants',[]);constraints=job.get('constraints',{})
  material=job.get('polymer_definition',job.get('polymer')) or {}
  fields=[(('目标产物' if zh else 'Target product'),target.get('smiles') or target.get('smarts') or (('无目标网络展开' if zh else 'Untargeted network expansion') if job.get('mode')=='network' else ('目标条件见任务数据' if zh else 'See task data for the target condition'))),
          (('结构范围' if zh else 'Target scope'),('网络探索' if zh else 'Network exploration') if job.get('mode')=='network' else ('游离分子' if zh else 'Released molecule') if target.get('scope')=='molecule' else ('任意组分中的局部结构' if zh else 'Local motif in any component') if target.get('scope')=='fragment' else ('高分子局部结构' if zh else 'Polymer motif')),
          (('热反应' if zh else 'Thermal reactions'),('允许' if zh else 'Allowed') if conditions.get('allow_thermal') else ('不启用' if zh else 'Disabled')),
-         (('光照条件' if zh else 'Illumination'),('光照' if zh else 'Light') if conditions.get('max_photons',0)!=0 else ('无光' if zh else 'Dark')),
+         (('光照条件' if zh else 'Illumination'),illumination_label(conditions,language)),
          (('离子过程' if zh else 'Ionic processes'),('受限离子通道' if zh else 'Restricted ionic channels') if conditions.get('enable_ionic') else ('不启用' if zh else 'Disabled')),
          (('氧气来源' if zh else 'Oxygen source'),('外部氧气储库' if zh else 'External dioxygen reservoir') if conditions.get('oxygen_reservoir') else ('无外部氧气供给' if zh else 'No external oxygen supply')),
          (('显式试剂' if zh else 'Explicit reagents'),' ; '.join((display_formula(r.get('smiles',''))+' × '+str(r.get('count',1))) if isinstance(r,dict) else display_formula(r)+' × 1' for r in reagents) or ('无额外试剂' if zh else 'No additional reagents')),
@@ -465,7 +466,7 @@ def standalone_html(result, verification, settings, *, review=None):
  """Portable, inert, bilingual-capable result and mapped DFT handoff."""
  from collections import Counter
  from rdkit import Chem
- from disk_backend.src.mechanism_io import _network,_state_record
+ from pagent_engine.mechanism_io import _network,_state_record
  paths=result.get('paths') or []
  selected=sorted(set(settings.get('ranks') or range(1,len(paths)+1)))
  fingerprint=digest(result)
@@ -575,8 +576,8 @@ def readme_text(job):
  return note
 
 def bundle(result,verification,trace,settings,layout,checkpoint=None):
- from disk_backend.src.mechanism_io import _network,_state_record
- import mechanism_api as api
+ from pagent_engine.mechanism_io import _network,_state_record
+ from pagent_engine.mechanism_io import export_qm_requests
  from rdkit import Chem
  from rdkit.Chem import rdDepictor
  # A checkpoint's original location is local to the creator's machine.
@@ -606,11 +607,7 @@ def bundle(result,verification,trace,settings,layout,checkpoint=None):
  if result['job']['mode']=='network':
   event_ids=list(result['network']['events'])
   csvfile('tables/network-events.csv',[{'event_id':eid,'rule':e['rule_id'],'photons':e.get('photons',0),'reactants':json.dumps(e['reactant_tokens']),'products':json.dumps(e['product_tokens'])} for eid,e in result['network']['events'].items()])
- # Existing QM adapter exports actual event and context records; never run it.
- import tempfile
- with tempfile.TemporaryDirectory() as td:
-  out=Path(td)/'handoff.json';api.export_result(result,str(out),storage='memory',kind='qm',event_ids=list(dict.fromkeys(x for x in event_ids if x)))
-  qm=read(out)
+ qm=export_qm_requests(result,list(dict.fromkeys(x for x in event_ids if x)))
  network=_network(result);tokens=sorted(set(result['initial_tokens']+[t for p in display_result['paths'] for e in p['steps'] for t in e['reactant_tokens']+e['product_tokens']]))
  if result['job']['mode']=='network':
   tokens=sorted(set(result['initial_tokens']+[t for e in result['network']['events'].values() for t in e['reactant_tokens']+e['product_tokens']]))

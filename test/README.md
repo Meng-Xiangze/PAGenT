@@ -1,48 +1,19 @@
-# Tests
+# Software validation
 
-The examples run the in-memory reaction generator on supplied molecular structures and real polymer continuations. No API key or DFT engine is required.
+These tests exercise the implementation with scripted choices and isolated data. They produce no agent performance measurements.
 
-With Python 3.14, run from the repository root:
+## Test the engine and workbench
+
+Use the [project dependencies](../requirements.txt) and build the workbench before the browser tests. The commands below run from the repository root. No API access is required.
 
 ```sh
-python -m pip install -r requirements.txt -e ./mechanism_agent -e ./workbench pytest
-pytest test/
-python test/check_kernel.py
+python -m pip install scipy==1.18.0
+python -m unittest discover -s test -v
+cd workbench/frontend
+npm ci
+npm run build
+npx --no-install playwright-core install chromium
+npm test
 ```
 
-Pytest runs the chemistry, agent and workbench tests. The separate kernel check exercises context, condition and checkpoint scripts. Each run uses the working source. Result and checkpoint fixtures for those checks are in `test/fixtures/`. Agent case material — archived runs, the scenario list, and the earlier DeepSeek catalog — is in [cases/](../cases/README.md).
-
-To compare local queue ordering with DeepSeek branch selection on PET, PMMA and
-PLA, configure the model in the workbench, then run
-`python test/compare_goal_search.py`. Each search starts from its own feed and
-gets 120 node expansions. The first-hit time includes model calls. Use
-`--case PMMA` to run one pair and `--out results.json` to retain its paths and
-branch selections. Live tests used DeepSeek-V4.1-Flash-1017 (API model name `deepseek-flash`), reasoning effort `max`, thinking mode on.
-
-| Question | Expected observation |
-| --- | --- |
-| Which bonds can cleave directly? | Ethane and a PE backbone give single-bond homolysis. Ethane's estimated reaction enthalpy is +348 kJ/mol; the numerical barrier is unknown. Ethene, ethyne and aromatic ring bonds have no ordinary direct cleavage. |
-| Where do the atoms of an excited ester go? | One photon excites the carbonyl of doubly oxygen-labelled methyl acetate. Three alternative cuts give two monoradicals each. When the alkyl–oxygen bond breaks, the former alkoxy oxygen forms the carbonyl. |
-| Which molecules absorb? | Neutral closed-shell carbonyls, peroxides and organic disulfides qualify. A thioether or a thiol does not match the disulfide channel. A radical elsewhere on the same molecule excludes it; a separate radical leaves a closed-shell absorber eligible. |
-| How are hydrogen and oxygen tracked? | A transferred atom keeps its isotope. Proton transfer moves charge, radical abstraction moves the unpaired site. Triplet dioxygen, singlet dioxygen and superoxide produce distinct events. |
-| What is a released product? | In the dark, an internal PMMA segment gives free MMA through homolysis and β scission. A chain-bound match alone does not satisfy this target. |
-
-Condition checks require that a search finishes, that a chemical event appears, that the atom inventory is unchanged, and that the event families fit the condition. They do not require one exact product.
-
-| Polymer | Pyrolysis | Thermo-oxidation | Photo-oxidation | Acid hydrolysis | Base hydrolysis |
-| --- | --- | --- | --- | --- | --- |
-| PE | yes | yes | yes | — | — |
-| PP | yes | yes | yes | — | — |
-| PMMA | yes | yes | yes | — | — |
-| PS | yes | yes | yes | — | — |
-| PET | yes | yes | yes | yes | yes |
-| PBAT | yes | yes | yes | yes | yes |
-| PLA | yes | yes | yes | yes | yes |
-| PC | yes | yes | yes | yes | yes |
-| PA | yes | yes | yes | yes | yes |
-| PU | yes | yes | yes | yes | yes |
-| PVC | yes | yes | yes | — | — |
-| PTFE | yes | yes | yes | — | — |
-| PDMS | yes | yes | yes | — | — |
-
-Pyrolysis, thermo-oxidation and photo-oxidation cover every polymer above. Hydrolysis covers the six with an ester, amide, carbonate or carbamate. PE, PP, PS, PVC, PTFE, PDMS and side-chain-ester PMMA are not in the hydrolysis table.
+The backend tests cover graph edits, electronic events, stereochemistry, chain expansion, sampled networks, endpoint checks, calculation records, recovery and replay. The frontend tests exercise the compiled application with local fixtures. Set `PAGENT_DFT_PYTHON` to the Python executable in the [calculation environment](../dft/README.md) to include the thermochemistry cross-check.

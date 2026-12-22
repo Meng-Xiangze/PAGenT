@@ -1,5 +1,5 @@
 """Loopback-only API and prebuilt research workbench."""
-import asyncio,logging,threading
+import asyncio,errno,logging,threading
 from contextlib import asynccontextmanager
 from functools import wraps
 import argparse,base64,io,json,os,re,shlex,socket,subprocess,sys,tempfile,time,uuid,webbrowser
@@ -10,7 +10,8 @@ from rdkit.Chem.Draw import rdMolDraw2D  # noqa: F401
 from fastapi import FastAPI,HTTPException,Request
 from fastapi.responses import FileResponse,Response,JSONResponse
 from fastapi.staticfiles import StaticFiles
-from .common import DATA,ROOT,KERNEL,read,write,rows,load_result,digest,conversation_meta
+from .common import WorkspaceBusy,DATA,ROOT,KERNEL,read,write,rows,load_result,digest,conversation_meta
+from . import research_library,model_login
 
 @asynccontextmanager
 async def lifespan(app):
@@ -21,6 +22,8 @@ async def lifespan(app):
 
 
 app=FastAPI(title='PAGenT',docs_url=None,redoc_url=None,lifespan=lifespan)
+app.include_router(research_library.router)
+app.include_router(model_login.router)
 STATIC=Path(__file__).parent/'static'
 _operation_lock=threading.RLock()
 
@@ -28,6 +31,8 @@ _operation_lock=threading.RLock()
 async def stop_workers_on_shutdown():
  """A normal server exit asks active tasks to save before returning."""
  app.state.stopping=True
+ model_login.cancel()
+ research_library.stop()
  with _operation_lock:
   pending=[p.parent for p in (DATA/'tasks').glob('*/task.json') if alive(p.parent)]
   if pending:print('正在保存运行中的任务，请稍候… / Saving running tasks…',flush=True)
@@ -53,6 +58,31 @@ async def local_only(request:Request,call_next):
  if host not in ('127.0.0.1','localhost','testserver'):return JSONResponse({'detail':'Local access only'},status_code=403)
  if origin and origin.rstrip('/')!=str(request.base_url).rstrip('/'):return JSONResponse({'detail':'Origin mismatch'},status_code=403)
  return await call_next(request)
+
+@app.exception_handler(WorkspaceBusy)
+async def workspace_busy(request,exc):
+ return JSONResponse({'detail':'workspace_busy'},status_code=503,headers={'Retry-After':'1'})
+
+
+@app.get('/api/preferences')
+def preferences():
+ return JSONResponse({'values':read(DATA/'preferences.json',{})},headers={'Cache-Control':'no-store'})
+
+
+@app.put('/api/preferences')
+@serialized
+def save_preferences(changes:dict[str,str|None]):
+ # Only update edited fields. Another tab may be writing a different draft.
+ path=DATA/'preferences.json'
+ values=read(path,{})
+ for key,value in changes.items():
+  if not re.fullmatch(r'polymer-language|pagen-new-draft|pagen-draft-[a-f0-9]{12}|pagent-attached-drawing|pagent-drawing-draft-(?:new|[a-f0-9]{12})',key):
+   raise HTTPException(400,'Unknown preference')
+  if value is None:values.pop(key,None)
+  else:values[key]=value
+ write(path,values)
+ return {'saved':True}
+
 
 def directory(task_id):
  if not re.fullmatch(r'[a-f0-9]{12}',task_id):raise HTTPException(404,'Unknown task')
@@ -139,18 +169,7 @@ def public_tool_value(value):
  return value
 
 def attach_tool_io(events,journal):
- # Chemical diagrams are chat content. Recover a committed diagram if the worker
- # stopped after writing its journal receipt but before appending the live event.
  journal=journal or {}
- completed={event.get('call_id') for event in events if event.get('kind') in ('tool_end','tool_error')}
- recovered=[]
- for call_id,entry in journal.items():
-  time=entry.get('completed_at')
-  if (entry.get('tool')=='draw_chemistry' and entry.get('status')=='complete' and call_id not in completed
-      and (entry.get('result') or {}).get('chemical_drawing') and not (entry.get('result') or {}).get('withheld_answer')
-      and isinstance(time,(int,float)) and time>0):
-   recovered.append({'kind':'tool_end','tool':'draw_chemistry','call_id':call_id,'time':time})
- if recovered:events=sorted([*events,*recovered],key=lambda event:event.get('time') or 0)
  out=[];initial=[];mixture=[]
  for event in events:
   event=dict(event);entry=(journal or {}).get(event.get('call_id')) or {}
@@ -161,13 +180,21 @@ def attach_tool_io(events,journal):
    if not isinstance(event.get('started_at'),(int,float)) and isinstance(entry.get('started_at'),(int,float)):event['started_at']=entry['started_at']
    if not isinstance(event.get('ended_at'),(int,float)) and isinstance(entry.get('completed_at'),(int,float)):event['ended_at']=entry['completed_at']
   record=dict(entry.get('result') or {})
-  if record.get('withheld_answer'):record.pop('chemical_drawing',None)
+  if event.get('kind') in ('tool_end','tool_error') and entry.get('result') is not None:
+   from polymer_mechanism_agent.chemistry_drawing import page_reaction_view
+   if name in ('verify_step','check_steps'):
+    view=page_reaction_view(record)
+    if view:
+     from .species_svg import step_sites
+     record={**record,'reaction_view':dict(view,unpaired=step_sites(record))}
   if event.get('kind')=='tool_end' and entry.get('result') is not None:
    if name=='build_search_task' and record.get('validated'):
     initial=(record.get('initial_state') or {}).get('species') or [];mixture=initial
    elif name=='search_gap' and record.get('applied_steps'):
     mixture=record.get('state') or []
-   if name=='verify_step':
+   if name=='verify_step' and entry.get('withdrawn'):
+    record['step_withdrawn']=True
+   if name=='verify_step' and record.get('pool') is None:
     if args.get('state_id')=='start':mixture=initial
     # Older receipts stored the whole successive mixtures, but not the exact reacting subset.
     if not record.get('reaction_view'):
@@ -178,7 +205,9 @@ def attach_tool_io(events,journal):
    event['result']=public_tool_value(record)
   if event.get('kind')=='tool_error':
    if not event.get('error'):event['error']=record.get('error')
-   if name=='verify_step':
+   if name=='verify_step' and (record.get('pool') is not None):
+    event['result']=public_tool_value(record)
+   elif name=='verify_step':
     if args.get('state_id')=='start':mixture=initial
     event['result']={'reaction_view':{'before':[item['smiles'] for item in mixture if item.get('smiles')],
                                      'before_kind':'mixture','after':list(args.get('products') or [])}}
@@ -204,10 +233,10 @@ def state(p):
  phase_data=read(p/'phase.json',{})
  if meta['status']=='interrupted':meta['stage']=phase_data.get('stage',meta.get('stage'))
  retry=meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached')
- saved_job=bool(s.get('job_path') and Path(s['job_path']).exists())
- meta['recovery_action']='search' if retry and meta.get('stage')=='search' and (meta['checkpoint_exists'] or saved_job) else 'review' if retry and meta.get('stage')=='review' and meta['has_result'] else 'agent' if retry else 'search'
- meta['recovery_source']='checkpoint' if meta['checkpoint_exists'] else 'saved_job' if meta.get('stage')=='search' and saved_job else 'result' if meta['has_result'] else 'conversation'
+ meta['recovery_action']='agent' if retry and meta.get('stage')!='search' else None
+ meta['recovery_source']='conversation'
  meta['messages']=public_messages(s)
+ meta['research_sources']=research_library.session_info(s)
  meta['phase']=phase_data.get('phase') if meta['live'] else meta['status']
  meta['phase_since']=phase_data.get('since',meta.get('started'));meta['active_tool']=phase_data.get('tool');meta['turn_started']=s.get('turn_started',meta.get('started'))
  meta['stop_requested']=meta['live'] and (p/'stop.request').exists()
@@ -219,6 +248,7 @@ def state(p):
  elif not meta['live'] and meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached','waiting_user') and s.get('structure_pending'):meta['status']='structure_ready'
  meta['reply_language']=s.get('language')
  meta['model_events']=attach_tool_io(rows(p/'model_events.jsonl'),s.get('journal'))
+ meta['mechanism_steps']=research_library.archived_steps(s)
  if meta.get('job'):annotate_job(meta['job'])
  meta['material_history']=[{k:d.get(k) for k in ('version','name','repeat_smiles','confirmed','structure_sha256')} for d in s.get('material_history',[])]
  meta['material_draft']=s.get('material_draft')
@@ -228,30 +258,7 @@ def state(p):
   meta['pending_added_rule']={key:pending.get(key) for key in ('id','kind','description','citations','validation','template')}
  last_edit=next((item for item in reversed(s.get('drawing_edit_history',[])) if item.get('applied') and not item.get('undone')),None)
  meta['can_undo_drawing']=bool(last_edit and last_edit.get('previous_document') is not None and last_edit.get('document')==s.get('drawing_working_document'))
- if s.get('material_draft') and not s.get('drawing_pending'):
-  try:meta['material_preview']=material_preview(p,s['material_draft'])
-  except Exception as exc:
-   # The preview is optional; polling must still return status and messages.
-   logging.getLogger(__name__).debug('Material preview unavailable (%s)',type(exc).__name__)
  return meta
-
-def material_preview(p,draft):
- from disk_backend.src.mechanism_search import normalize_job,_make_network,_source_roles
- from .presentation import draw,RENDERER_SHA256
- cache=p/'material_preview.json';structure=draft.get('structure_sha256')
- try:cached=read(cache,{}) or {}
- except (OSError,ValueError):cached={}
- if structure and isinstance(cached,dict) and cached.get('structure_sha256')==structure and cached.get('renderer_sha256')==RENDERER_SHA256 and isinstance(cached.get('drawings'),list):
-  return cached['drawings']
- inputs=draft.get('model_inputs')
- if not inputs:
-  inputs={'polymer':{'id':draft['name'],'repeat_smiles':draft['repeat_smiles'],'minimum_repeats':3}}
- job=normalize_job({'mode':'network','reactants':[],**inputs});network=_make_network(job);tokens,_=_source_roles(job,network)
- drawings=[draw(network,token,{},compact=False) for token in tokens]
- if structure:
-  try:write(cache,{'structure_sha256':structure,'renderer_sha256':RENDERER_SHA256,'drawings':drawings})
-  except (OSError,ValueError):pass  # A cache failure must not hide a rendered preview.
- return drawings
 
 def finish_structure_action(p,status,receipt):
  # Button receipts are local state changes, never a new model turn.
@@ -294,7 +301,7 @@ def launch(p,action,request):
    if _same_worker(old, worker):raise HTTPException(409,'Task is already running')
   except (psutil.Error,KeyError,TypeError):pass
   if (p/'stop.request').exists():(p/'stop.request').unlink()
-  stage='agent' if action in ('ask','prepare') else 'search'
+  stage='agent'
   meta=read(p/'task.json')
   if action=='ask' and request.get('text'):
    previous={k:meta[k] for k in ('status','stage','action','interaction','error','started','finished','elapsed_seconds') if k in meta}
@@ -304,10 +311,8 @@ def launch(p,action,request):
    request={**request,'_before_ask':previous,'_before_ask_phase':read(p/'phase.json',{})}
   write(p/'request.json',request)
   meta.update(status='running',started=time.time(),finished=None,error=None,action=action,stage=stage,run_id=token,interaction=request.get('origin','research'),language=request.get('language',meta.get('language','zh')));write(p/'task.json',meta)
-  write(p/'phase.json',{'phase':'model_waiting' if stage=='agent' else 'search','since':meta['started'],'stage':stage})
-  if stage=='search' and (p/'progress.json').exists():
-   progress=read(p/'progress.json');progress['stop_reason']='running';write(p/'progress.json',progress)
-  env=os.environ.copy();env['POLYMER_UI_DATA']=str(DATA);env['PYTHONPATH']=str(Path(__file__).parents[1])+os.pathsep+str(ROOT/'mechanism_agent')+os.pathsep+str(KERNEL)+os.pathsep+env.get('PYTHONPATH','')
+  write(p/'phase.json',{'phase':'model_waiting','since':meta['started'],'stage':stage})
+  env=os.environ.copy();env['POLYMER_UI_DATA']=str(DATA);env['PYTHONPATH']=str(ROOT)+os.pathsep+str(Path(__file__).parents[1])+os.pathsep+str(ROOT/'mechanism_agent')+os.pathsep+str(KERNEL)+os.pathsep+env.get('PYTHONPATH','')
   flags={'creationflags':subprocess.CREATE_NO_WINDOW} if os.name=='nt' else {'start_new_session':True}
   with (p/'worker.log').open('ab') as out:
    proc=subprocess.Popen([sys.executable,'-m','polymer_pathway_ui.worker',str(p),action,token],env=env,stdout=out,stderr=out,**flags)
@@ -342,43 +347,39 @@ def tasks(brief:bool=False):
   return result
  return [state(p.parent) for p in sorted((DATA/'tasks').glob('*/task.json'),key=lambda p:p.stat().st_mtime,reverse=True)]
 
-@app.get('/api/materials')
-def materials():
- from polymer_mechanism_agent.session import CATALOG
- return [{'id':name,**{k:v for k,v in read(KERNEL/'examples'/file).items() if k in ('polymer','contexts')}} for name,file in CATALOG.items()]
-
 @app.get('/api/rules')
 def rules():
  from .rules import catalog
  return catalog()
 
-@app.post('/api/rules/draft')
-def draft_rule(body:dict):
- from .rules import ai_draft
- if not body.get('description'):raise HTTPException(422,'Describe the elementary process')
- if not body.get('references'):return {'clarification':'请提供参考文献、DOI或来源链接。 / Please supply a reference, DOI or source URL.'}
- try:return ai_draft(body['description'],body['references'])
- except Exception as exc:raise HTTPException(422,str(exc))
+@app.get('/api/expert-notes')
+def get_expert_notes():
+ from . import expert_notes
+ return expert_notes.load()
 
-@app.post('/api/rules/save')
-def save_rule(body:dict):
- from .rules import save_draft
- try:return save_draft(body)
- except Exception as exc:raise HTTPException(422,str(exc))
+@app.put('/api/expert-notes')
+def put_expert_notes(body:dict):
+ from . import expert_notes
+ try:return expert_notes.save(body)
+ except ValueError as exc:raise HTTPException(422,str(exc))
 
-@app.post('/api/rules/{rule_id}/activate')
-def activate_rule(rule_id:str,body:dict):
- from .rules import test_rule
- if not re.fullmatch(r'user\.[a-zA-Z0-9_]+',rule_id) or body.get('confirmed') is not True:raise HTTPException(422,'Confirm a saved user rule')
- path=DATA/'rules'/(rule_id+'.json');rule=read(path)
- if not rule:raise HTTPException(404)
- if body.get('version')!=rule['version']:raise HTTPException(409,'Rule changed; review the latest version before changing activation')
- if body.get('enabled',True):
-  result=test_rule(rule)
-  if result['status']!='passed':raise HTTPException(422,result)
-  rule['validation']=result;rule['status']='enabled'
- else:rule['status']='draft'
- write(path,rule);return rule
+@app.post('/api/expert-notes/chat/start')
+def expert_notes_chat_start(body:dict):
+ from . import expert_notes
+ return expert_notes.start_chat(body)
+
+@app.get('/api/expert-notes/chat/{turn_id}')
+def expert_notes_chat_poll(turn_id:str,start:int=0):
+ from . import expert_notes
+ out=expert_notes.poll_chat(turn_id,start)
+ if out is None:raise HTTPException(404,'Unknown notes turn')
+ return out
+
+@app.post('/api/expert-notes/chat')
+def expert_notes_chat(body:dict):
+ from . import expert_notes
+ try:return expert_notes.chat(body)
+ except Exception as exc:raise HTTPException(502,'%s: %s'%(type(exc).__name__,str(exc)[:200]))
 
 @app.post('/api/structures/assist')
 @serialized
@@ -433,7 +434,7 @@ def undo_drawing(task_id:str,body:dict):
  return {'receipt':receipt,'document':receipt['document']}
 
 @app.get('/api/structures/species.svg')
-def draw_species(smiles:str,boundaries:str=''):
+def draw_species(smiles:str,boundaries:str='',term:str='',unpaired:str=''):
  from .species_svg import species_svg
  try:
   if len(boundaries)>2400:raise ValueError('Invalid boundary map')
@@ -442,9 +443,23 @@ def draw_species(smiles:str,boundaries:str=''):
    not isinstance(item,list) or len(item)!=2 or type(item[0]) is not int or not 1<=item[0]<=200
    or item[1] not in ('finite','infinite') for item in flags):raise ValueError('Invalid boundary map')
   if len({i for i,_ in flags})!=len(flags):raise ValueError('Duplicate boundary map')
-  svg=species_svg(smiles,tuple(sorted(tuple(item) for item in flags)))
+  sites=None
+  if unpaired:
+   if len(unpaired)>4096:raise ValueError('Invalid electron sites')
+   positions=json.loads(unpaired)
+   if not isinstance(positions,list) or any(type(i) is not int or i<=0 for i in positions):
+    raise ValueError('Invalid electron sites')
+   sites=tuple(sorted(positions))
+  svg=species_svg(smiles,tuple(sorted(tuple(item) for item in flags)),term if term in ('unknown','X3Sigma_g-','a1Delta_g','b1Sigma_g+') else '',sites)
  except (ValueError,RuntimeError) as exc:raise HTTPException(422,'No 2D depiction available for this structure') from exc
  return Response(svg,media_type='image/svg+xml',headers={'Cache-Control':'private, max-age=3600'})
+
+
+@app.get('/api/structures/conformer')
+def structure_geometry(smiles:str):
+ from .species_svg import preview_conformer
+ try:return preview_conformer(smiles)
+ except (ValueError,RuntimeError) as exc:raise HTTPException(422,'No display conformer for this structure') from exc
 
 
 @app.post('/api/structures/preview')
@@ -482,17 +497,19 @@ def save_structure_drawing(task_id:str,body:dict):
   receipt=save_drawing(s,body['document'])
  except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  s['question']=None;s['pending_question']=None
- if not s.get('drawing_pending'):
-  from polymer_mechanism_agent.session import confirm_material
-  receipt=confirm_material(s,s['material_draft']['structure_sha256'],source='drawing_use_button')
  write(p/'session.json',s)
- return finish_structure_action(p,'needs_connectivity' if s.get('drawing_pending') else 'structure_confirmed',receipt)
+ return finish_structure_action(p,'needs_connectivity' if s.get('drawing_pending') else 'drawing_saved',receipt)
 
 
 def model_connection_issue():
  # Only resolve validated local configuration. Do not call the provider.
- from polymer_mechanism_agent.connection import api_settings
- try:api_settings()
+ from polymer_mechanism_agent.connection import api_settings,public_settings,validate
+ try:
+  c=public_settings()
+  if c['api_format']=='chatgpt':
+   validate(c)
+   return None if model_login.signed_in() else 'pagent_plan_signin'
+  api_settings()
  except RuntimeError as exc:
   if str(exc).startswith('Missing DeepSeek API key.'):return 'pagent_model_key_missing'
   return 'pagent_model_config_unreadable'
@@ -513,29 +530,28 @@ def create(body:dict):
  staged=None
  if body.get('drawing_document'):
   from polymer_mechanism_agent.drawing import save_drawing
-  from polymer_mechanism_agent.session import confirm_material
   drawing_state={'schema':'mechanism-generation-session-v1','api_calls':0,'journal':{},'messages':[],'question':None,'status':'ready','limits':{}}
   try:
    staged=stage_conversation_sketch(drawing_state,body['drawing_document'])
    if not staged:
+    # The attached drawing is context the model reads; the research structure is recorded only by define_structure.
     save_drawing(drawing_state,body['drawing_document'])
-    if not drawing_state.get('drawing_pending'):confirm_material(drawing_state,drawing_state['material_draft']['structure_sha256'],source='attached_structure')
   except (ValueError,TypeError,KeyError) as exc:raise HTTPException(422,str(exc))
  task_id=uuid.uuid4().hex[:12];p=DATA/'tasks'/task_id
  if drawing_state:write(p/'session.json',drawing_state)
  write(p/'task.json',{'id':task_id,'title':text[:90] or body.get('drawing_document',{}).get('name') or ('结构研究' if body.get('language','zh')=='zh' else 'Structure study'),'language':body.get('language','zh'),'status':'new','created':time.time(),'model_title_eligible':body.get('origin')!='rule_intake','purpose':'rule_intake' if body.get('origin')=='rule_intake' else 'research'})
- if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved' if staged else 'structure_confirmed',staged or {'saved':True})}
+ if not text:return {'id':task_id,**finish_structure_action(p,'drawing_saved',staged or {'saved':True})}
  return launch(p,'prepare',body)
 
 @app.get('/api/added-rules')
 def list_added_rules():
- from disk_backend.src.rule_intake import load_records
+ from pagent_engine.rule_intake import load_records
  return load_records()
 
 @app.post('/api/added-rules')
 @serialized
 def create_added_rule(body:dict):
- from disk_backend.src.rule_intake import assess, store_record
+ from pagent_engine.rule_intake import assess, store_record
  mode=body.get('kind') if body.get('kind') in ('literature','user') else 'auto'
  result=assess(body, mode)
  if not result['ok']:raise HTTPException(422,{'errors':result['errors'],'warnings':result.get('warnings') or []})
@@ -545,8 +561,16 @@ def create_added_rule(body:dict):
 @app.post('/api/added-rules/{rule_id}/enabled')
 @serialized
 def enable_added_rule(rule_id:str, body:dict):
- from disk_backend.src.rule_intake import set_enabled
+ from pagent_engine.rule_intake import set_enabled
  try:return set_enabled(rule_id, body.get('enabled'))
+ except ValueError as exc:raise HTTPException(422,str(exc))
+
+@app.post('/api/added-rules/{rule_id}/delete')
+@serialized
+def delete_added_rule(rule_id:str, body:dict):
+ if body.get('confirmed') is not True:raise HTTPException(422,'Confirm deletion before removing an added rule')
+ from pagent_engine.rule_intake import delete_record
+ try:return delete_record(rule_id)
  except ValueError as exc:raise HTTPException(422,str(exc))
 
 @app.post('/api/tasks/{task_id}/added-rule/confirm')
@@ -559,7 +583,7 @@ def confirm_added_rule(task_id:str, body:dict):
   s.pop('pending_added_rule', None);write(p/'session.json',s)
   return {'discarded':True,'id':record.get('id')}
  if body.get('confirmed') is not True:raise HTTPException(422,'Confirm the checked rule before saving it')
- from disk_backend.src.rule_intake import store_record
+ from pagent_engine.rule_intake import store_record
  try:saved=store_record(record)
  except ValueError as exc:raise HTTPException(422,str(exc))
  s.pop('pending_added_rule', None);write(p/'session.json',s)
@@ -598,29 +622,6 @@ def message(task_id:str,body:dict):
  if not isinstance(text,str) or not text.strip() or len(text)>12000:raise HTTPException(422,'Provide a message of 1–12000 characters')
  return launch(directory(task_id),'ask',body)
 
-@app.put('/api/tasks/{task_id}/job')
-@serialized
-def edit_job(task_id:str,body:dict):
- from disk_backend.src.mechanism_search import normalize_job
- p=directory(task_id);editable(p);s=read(p/'session.json',{})
- if alive(p) or s.get('result_path'):raise HTTPException(409,'Edit only before search; continue with explicit limits later')
- try:job=normalize_job(body)
- except Exception as exc:raise HTTPException(422,str(exc))
- path=p/'searches'/digest(job)[:16];path.mkdir(parents=True,exist_ok=True);write(path/'job.json',job)
- s.update(job_path=str(path/'job.json'),search_directory=str(path),task_review_pending=True,task_digest=digest(job));write(p/'session.json',s)
- return job
-
-@app.post('/api/tasks/{task_id}/search')
-@serialized
-def search(task_id:str,body:dict):
- p=directory(task_id)
- editable(p);s=read(p/'session.json',{})
- from polymer_mechanism_agent.session import confirm_task
- try:confirm_task(s,body.get('task_digest'),source='button')
- except ValueError as exc:raise HTTPException(409,str(exc))
- write(p/'session.json',s)
- return launch(p,'search',{'language':body.get('language')})
-
 @app.post('/api/tasks/{task_id}/stop')
 @serialized
 def stop(task_id:str):
@@ -639,15 +640,11 @@ def resume(task_id:str,body:dict):
   meta['stage']=read(p/'phase.json',{}).get('stage',meta.get('stage'))
  previous_text=read(p/'request.json',{}).get('text','')
  resume_text=previous_text if isinstance(previous_text,str) and previous_text!=s.get('last_user_text') else ''
- if not body.get('changes') and meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')!='search':
-  return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
- if not s.get('search_directory') or not (Path(s['search_directory'])/'checkpoint.json.gz').exists():
-  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached') and meta.get('stage')=='search' and s.get('job_path') and Path(s['job_path']).exists():return launch(p,'search',{'language':body.get('language')})
-  if meta['status'] in ('paused','error','interrupted','needs_attention','api_limit_reached'):return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
-  raise HTTPException(409,'No search checkpoint')
- changes=body.get('changes',{})
- if changes and body.get('confirmed') is not True:raise HTTPException(409,'Confirm proposed search limit changes')
- return launch(p,'resume',body)
+ if meta['status'] not in ('paused','error','interrupted','needs_attention','api_limit_reached'):
+  raise HTTPException(409,'No paused research turn')
+ if meta.get('stage')=='search':
+  raise HTTPException(409,'Historical search checkpoints are read-only')
+ return launch(p,'ask',{'text':resume_text,'language':body.get('language','zh')})
 
 def current_result(p):
  s=read(p/'session.json',{})
@@ -698,22 +695,16 @@ def written_mechanism(task_id:str,rank:int=1,language:str='zh',result_sha256:str
 def layout(task_id:str,body:dict):
  p=directory(task_id);write(p/'layout.json',body);return body
 
-@app.get('/api/examples')
-def examples():
- return [{'id':p.stem.split('.')[0],'name':p.stem.split('.')[0]} for p in (Path(__file__).parents[1]/'examples').glob('*.json.gz')]
-
 @app.post('/api/import')
 async def import_result(request:Request):
- import gzip,mechanism_api as api
+ import gzip
+ from pagent_engine.mechanism_io import historical_verification
  raw=await request.body()
  if len(raw)>64*1024**2:raise HTTPException(413,'Result exceeds 64 MB')
  try:
   if raw[:2]==b'\x1f\x8b':raw=gzip.decompress(raw)
   if len(raw)>256*1024**2:raise ValueError('Expanded result exceeds 256 MB')
   import json;r=json.loads(raw)
-  if r.get('schema_version')=='mechanism-job-v1':
-   from disk_backend.src.mechanism_search import normalize_job
-   j=normalize_job(r);tid=uuid.uuid4().hex[:12];p=DATA/'tasks'/tid;search=p/'searches'/digest(j)[:16];write(search/'job.json',j);write(p/'session.json',{'job_path':str(search/'job.json'),'search_directory':str(search),'messages':[],'journal':{},'api_calls':0,'limits':{},'intent':{},'task_review_pending':True});write(p/'task.json',{'id':tid,'title':'Imported task','created':time.time(),'status':'task_ready','language':'zh'});return {'id':tid}
   verification=historical_verification(r)
  except Exception as exc:raise HTTPException(422,str(exc))
  return save_import(r,verification)
@@ -725,23 +716,6 @@ def save_import(r,verification):
  write(p/'verification.json',{**verification,'result_sha256':digest(load_result(target))});write(p/'session.json',{'result_path':str(target)});write(p/'task.json',{'id':task_id,'title':'Imported · '+str(r['job'].get('id',r['job'].get('target',{}).get('smiles','network'))),'status':'imported','language':'zh','created':time.time(),'historical':True})
  return {'id':task_id}
 
-def historical_verification(r):
- import mechanism_api as api
- try:return api.verify_result(r)
- except ValueError as exc:
-  # Retain frozen historical inputs; never silently normalize or certify them.
-  from disk_backend.src.mechanism_search import source_manifest
-  if r.get('source_sha256')==source_manifest() or str(exc) not in ('Saved result job is not normalized','Saved ordinary-molecule metadata differs from its mapped token'):raise
-  return {'status':'historical_version','reason':str(exc),'source_sha256':r.get('source_sha256'),'paths_replayed':None}
-
-@app.post('/api/examples/{example_id}')
-def sample(example_id:str):
- import mechanism_api as api
- if not re.fullmatch(r'[a-zA-Z0-9_-]+',example_id):raise HTTPException(404)
- file=Path(__file__).parents[1]/'examples'/(example_id+'.json.gz')
- if not file.exists():raise HTTPException(404)
- r=load_result(file);receipt=save_import(r,historical_verification(r));p=directory(receipt['id']);meta=read(p/'task.json');meta['title']=example_id.replace('_',' · ');write(p/'task.json',meta);return receipt
-
 def editable_model_settings():
  from polymer_mechanism_agent.connection import DEFAULTS,public_settings
  try:c=public_settings()
@@ -750,39 +724,31 @@ def editable_model_settings():
 
 @app.get('/api/settings')
 def settings():
- from polymer_mechanism_agent.connection import settings_path
+ from polymer_mechanism_agent.connection import profiles,key_source
  c=editable_model_settings();issue=model_connection_issue()
- return {**c,'key_saved':settings_path().with_name('api_key.dpapi').exists() or bool(os.environ.get('DEEPSEEK_API_KEY')),
+ try:
+  choices=profiles()
+  source=key_source(choices['api']['base_url'])
+ except (ValueError,OSError,KeyError,TypeError):choices={};source=None
+ return {**c,'key_saved':bool(source),'key_source':source,'profiles':choices,'plan':model_login.status(),
          'model_ready':issue is None,'model_issue':issue}
 
 @app.put('/api/settings')
+@serialized
 def set_settings(body:dict):
- from polymer_mechanism_agent.connection import save
- try:save({**editable_model_settings(),**{k:v for k,v in body.items() if k!='api_key'}},body.get('api_key',''))
- except Exception as exc:raise HTTPException(422,str(exc))
+ from polymer_mechanism_agent.connection import save,DEFAULTS
+ config={**editable_model_settings(),**{k:v for k,v in body.items() if k in DEFAULTS}}
+ if config['api_format']=='chatgpt' and not model_login.signed_in():raise HTTPException(428,'pagent_plan_signin')
+ try:save(config,body.get('api_key','').strip())
+ except (ValueError,TypeError,AttributeError,RuntimeError,OSError) as exc:
+  raise HTTPException(422,str(exc) if isinstance(exc,ValueError) else 'pagent_model_config_unreadable') from None
  return settings()
 
 @app.post('/api/settings/test')
 def test_model_connection():
- # Explicit, read-only model-list request. This does not test inference, quota,
- # or balance. Never return provider errors that might echo credential data.
- from polymer_mechanism_agent.connection import api_settings
- from openai import OpenAI,APIConnectionError,APITimeoutError,APIStatusError
- try:c,key=api_settings()
- except RuntimeError as exc:
-  issue='pagent_model_key_missing' if str(exc).startswith('Missing DeepSeek API key.') else 'pagent_model_config_unreadable'
-  raise HTTPException(428,issue) from None
- except (OSError,ValueError,TypeError,KeyError):
-  raise HTTPException(428,'pagent_model_config_unreadable') from None
- try:
-  with OpenAI(api_key=key,base_url=c['base_url'],timeout=8.0,max_retries=0) as client:
-   result=client.models.list()
-  return {'model_list_reachable':True,'configured_model_listed':any(m.id==c['model'] for m in result.data)}
- except APITimeoutError:raise HTTPException(504,'pagent_provider_timeout') from None
- except APIConnectionError:raise HTTPException(502,'pagent_provider_network') from None
- except APIStatusError as exc:
-  code={401:'pagent_provider_authentication',402:'pagent_provider_balance',429:'pagent_provider_rate_limit'}.get(exc.status_code)
-  raise HTTPException(exc.status_code if code else 502,code or 'pagent_provider_unavailable') from None
+ config=editable_model_settings()
+ models=model_login.models(config)
+ return {'model_list_reachable':True,'configured_model_listed':any(m['id']==config['model'] for m in models)}
 
 @app.post('/api/tasks/{task_id}/export')
 def export(task_id:str,body:dict):
@@ -871,36 +837,13 @@ def font_file(name:str):
  media='font/woff2' if name.endswith('.woff2') else 'font/woff' if name.endswith('.woff') else 'font/ttf' if name.endswith('.ttf') else 'application/octet-stream'
  return FileResponse(file,media_type=media)
 
-class AssembledStaticFiles(StaticFiles):
- """Serve a hashed asset, or the bytes of its `.partNN` pieces when the whole file is not stored."""
- async def get_response(self, path, scope):
-  from starlette.exceptions import HTTPException as StarletteHTTPException
-  try:
-   return await super().get_response(path, scope)
-  except StarletteHTTPException as exc:
-   if exc.status_code!=404:raise
-  root=Path(self.directory).resolve()
-  full=(root/path).resolve()
-  if full!=root and root not in full.parents:raise HTTPException(404)
-  parts=sorted(p for p in full.parent.glob(full.name+'.part*') if p.is_file() and re.fullmatch(re.escape(full.name)+r'\.part\d+',p.name)) if full.parent.is_dir() else []
-  if not parts:raise HTTPException(404)
-  media='application/javascript' if full.suffix=='.js' else 'application/wasm' if full.suffix=='.wasm' else 'text/css' if full.suffix=='.css' else 'application/octet-stream'
-  return Response(b''.join(p.read_bytes() for p in parts),media_type=media,headers={'Cache-Control':'public, max-age=31536000, immutable'})
-
-@app.middleware('http')
-async def frontend_entry_cache(request,call_next):
- response=await call_next(request)
- html=STATIC/'index.html'
- if html.is_file() and request.url.path.startswith('/assets/'):
-  if request.url.path in set(re.findall(r'(?:src|href)="(/assets/[^"]+)"',html.read_text(encoding='utf-8'))):
-   response.headers['Cache-Control']='no-cache'
- return response
-
-if STATIC.exists():app.mount('/assets',AssembledStaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
+if STATIC.exists():app.mount('/assets',StaticFiles(directory=STATIC/'assets',check_dir=False),name='assets')
 
 def main():
  from .common import configure_data
- p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8765);p.add_argument('--data');p.add_argument('--no-browser',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--port',type=int);p.add_argument('--data');p.add_argument('--no-browser',action='store_true');a=p.parse_args()
+ automatic=a.port is None
+ if automatic:a.port=8765
  if not 0<=a.port<=65535:p.error('port must be between 0 and 65535')
  custom_start=bool(a.data or os.environ.get('POLYMER_UI_DATA') or a.port!=8765)
  global DATA
@@ -916,7 +859,7 @@ def main():
  from .instance import WorkspaceAlreadyRunning, workspace_instance
  try:
   with workspace_instance(DATA) as lease:
-   serve(a,custom_start,lease)
+   serve(a,custom_start,lease,automatic)
  except WorkspaceAlreadyRunning as exc:
   message='此工作区的 PAGenT 已在运行。/ PAGenT is already running for this workspace.'
   if exc.port:
@@ -929,7 +872,7 @@ def main():
   if a.no_browser:raise SystemExit(1)
 
 
-def serve(a,custom_start,lease):
+def serve(a,custom_start,lease,automatic):
  from .common import connection_path
  from .instance import announce_port
  # Reuse a workspace's settings or the repository default regardless of cwd.
@@ -940,11 +883,14 @@ def serve(a,custom_start,lease):
  try:
   if hasattr(socket,'SO_EXCLUSIVEADDRUSE'):listener.setsockopt(socket.SOL_SOCKET,socket.SO_EXCLUSIVEADDRUSE,1)
   else:listener.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
-  listener.bind(('127.0.0.1',a.port));listener.listen(2048)
+  try:listener.bind(('127.0.0.1',a.port))
+  except OSError as exc:
+   if not automatic or exc.errno not in (errno.EADDRINUSE,errno.EACCES):raise
+   listener.bind(('127.0.0.1',0))
+  listener.listen(2048)
  except OSError as exc:
   listener.close()
-  alternate=8767 if a.port==8766 else 8766
-  print(f'无法使用端口 {a.port}：{exc}\n可运行 python PAGenT.py --port {alternate} 后重试。\nPort {a.port} is unavailable. Try python PAGenT.py --port {alternate}.',file=sys.stderr,flush=True)
+  print(f'无法使用端口 {a.port}：{exc}\n可运行 python PAGenT.py --port 0 后重试。\nPort {a.port} is unavailable. Try python PAGenT.py --port 0.',file=sys.stderr,flush=True)
   raise SystemExit(1)
  bound_port=listener.getsockname()[1]
  announce_port(lease,bound_port)
@@ -953,7 +899,7 @@ def serve(a,custom_start,lease):
   async def shutdown(self,sockets=None):
    await stop_workers_on_shutdown()
    await super().shutdown(sockets=sockets)
- server=WorkbenchServer(uvicorn.Config(app,host='127.0.0.1',port=a.port,log_level='warning'))
+ server=WorkbenchServer(uvicorn.Config(app,host='127.0.0.1',port=bound_port,log_level='warning'))
  def announce():
   while not server.started and not server.should_exit:time.sleep(.05)
   if server.started:

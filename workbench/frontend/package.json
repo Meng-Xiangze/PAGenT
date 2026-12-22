@@ -1,12 +1,12 @@
 {
   "name": "polymer-research-workbench",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.9.1",
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "dev": "vite --host 127.0.0.1",
-    "test": "node test-task-streams.mjs && node test-drawing-native.mjs && node test-activity-ui.mjs && node test-ui.mjs"
+    "test": "node --test --test-concurrency=1 test-*.mjs"
   },
   "dependencies": {
     "events": "3.3.0",
@@ -21,11 +21,13 @@
     "react-markdown": "^10.1.0",
     "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
-    "remark-math": "^6.0.0"
+    "remark-math": "^6.0.0",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.180.0",
     "playwright-core": "1.61.0",
     "typescript": "^5.9.0",
     "vite": "^7.0.0"

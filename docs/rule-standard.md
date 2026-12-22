@@ -10,10 +10,11 @@ An added rule is one local reaction the built-in set does not already contain. I
 - `description`: one or two plain sentences saying what the step does.
 - `template`:
   - `name`: a short name.
-  - `condition`: `thermal` or `ionic`.
+  - `condition`: `thermal`.
   - `reactant_smarts`: one or two SMARTS patterns. Each pattern is one connected piece. Every atom has its own positive map number (`[CH2:1]`), and the numbers are not reused.
   - `bond_edits`: each edit is `{labels: [a, b], before, after}` with bond orders 0, 1, 2, or 3. `before` is the bond on the reactant. `after` is the bond on the product. 0 means no bond.
   - `atom_edits`: each edit is `{label, field, before, after}`. `field` is `charge` or `radicals`. Use an empty list when no atom changes charge or radical count.
+  - `oxygen_edits` (optional): each edit is `{label, before, after}` on an oxygen atom of O2. `before` is the term that O2 must have (`X3Sigma_g-`, `a1Delta_g`, or `b1Sigma_g+`). `after` is the term of the O2 that holds this label after the step. Use `null` for either side you do not set. An O2 with no term is X3Sigma_g-.
 - `test_reactants`: one small molecule, or two, as SMILES.
 - `expected_products`: the SMILES the step must produce from that test. List each product molecule.
 - `citations`: a DOI or a full reference for each source. Use an empty list only when you are not claiming a literature rule.
@@ -51,11 +52,12 @@ If the user has disabled an added rule, do not submit that reaction again under 
 ```standard
 {
   "id_pattern": "^user\\.[a-z][a-z0-9_]{0,80}$",
-  "conditions": ["thermal", "ionic"],
+  "conditions": ["thermal"],
   "reactant_pattern_min": 1,
   "reactant_pattern_max": 2,
   "bond_orders": [0, 1, 2, 3],
   "atom_fields": ["charge", "radicals"],
+  "oxygen_terms": ["X3Sigma_g-", "a1Delta_g", "b1Sigma_g+"],
   "max_transition_ring": 7,
   "max_acyclic_bond_changes": 3,
   "forbidden_smarts_markers": ["*", "[#0]", "."],

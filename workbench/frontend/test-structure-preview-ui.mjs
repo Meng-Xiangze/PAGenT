@@ -10,16 +10,17 @@ const staticRoot=join(dirname(fileURLToPath(import.meta.url)),'../polymer_pathwa
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
 const id='aaaaaaaaaaaa';
 const now=Date.now()/1000;
-const job={mode:'paths',target:{name:'Ethanol',smiles:'CCO'},conditions:{allow_thermal:true,max_photons:0},constraints:{},search:{depth:8,budget:100,stop_after_paths:1}};
-const material={name:'Verified starting structure',structure_sha256:'fixture',description:'A confirmed test structure',assumptions:[]};
-const preview=[{svg:'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40" aria-label="Fixture structure SVG"><line x1="4" y1="4" x2="40" y2="20" stroke="black"/></svg>'}];
-let task={id,title:'Materials stay visible',status:'structure_ready',structure_pending:true,live:false,started:now,turn_started:now,phase_since:now,messages:[],model_events:[],material_draft:material,material_preview:preview};
+const preview='<svg xmlns="http://www.w3.org/2000/svg" width="440" height="130"><line x1="4" y1="4" x2="400" y2="20" stroke="black"/></svg>';
+const start={name:'PEO',species:[{smiles:'*CCO*'}],repeats:[{id:1,smiles:'*CCO*',junction:1}]};
+const task={id,title:'Materials stay visible',status:'running',live:true,started:now,turn_started:now,phase_since:now,
+ messages:[],model_events:[],research_sources:{start,steps:0,waiting_for:[],calculations:[]}};
 const json=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(value))};
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  if(path==='/api/tasks')return json(res,200,[{id,title:task.title,live:task.live,status:task.status}]);
  if(path===`/api/tasks/${id}`)return json(res,200,task);
- if(['/api/materials','/api/examples'].includes(path))return json(res,200,[]);
+ if(path==='/api/structures/species.svg'){res.writeHead(200,{'Content-Type':'image/svg+xml'});res.end(preview);return}
+ if(path==='/api/materials')return json(res,200,[]);
  if(path.startsWith('/api/'))return json(res,404,{detail:'Unexpected fixture route'});
  if(!path.match(/^\/$|^\/assets\/[\w.-]+$|^\/favicon\.ico$/)){res.writeHead(404);res.end();return}
  const file=join(staticRoot,path==='/'?'index.html':path);
@@ -32,73 +33,45 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
  const page=await browser.newPage();
  await page.goto(`http://127.0.0.1:${server.address().port}/?task=${id}`);
- const card=page.getByRole('region',{name:'研究结构',exact:true});
- const svg=card.locator('svg[aria-label="Fixture structure SVG"]');
- await svg.waitFor({state:'visible'});
- const oldNode=await card.elementHandle();
- task={...task,live:true,status:'running',structure_pending:false,phase:'model_tool_preparing',active_tool:'build_search_task'};
- await page.getByText('正在准备：构建搜索任务').waitFor();
- assert.equal(await svg.isVisible(),true);
- task={...task,job,phase:'search',active_tool:'search_paths',model_events:[{time:now+1,kind:'tool_start',tool:'search_paths',call_id:'call_one'}]};
- await page.getByText('搜索路径',{exact:true}).waitFor();
- assert.equal(await svg.isVisible(),true);
- assert.equal(await oldNode.evaluate(node=>node.isConnected),true);
- task={...task,live:false,status:'reported',phase:'model_reply'};
- await page.waitForFunction(()=>!document.querySelector('main.task-page').classList.contains('work-in-main'));
- assert.equal(await svg.isVisible(),true);
- assert.equal(await card.count(),1);
- assert.equal(await oldNode.evaluate(node=>node.isConnected),true);
- console.log('PASS one expanded material preview survives preparation, job creation, active search and completion');
+ const startBlock=page.locator('.mechanism-start');
+ const panel=page.locator('#mechanism-panel');
+ const toggle=page.locator('.mechanism-panel-toggle');
+ await toggle.click();
+ await startBlock.getByRole('button',{name:/查看起始结构/}).waitFor();
+ const before=await startBlock.elementHandle();
+ const verified={reactants:['*CCO*'],products:['*C[CH2]','*[O]']};
+ Object.assign(task,{live:false,status:'reported',finished:now+1,phase:'model_reply',
+   research_sources:{...task.research_sources,steps:1,confirmed:true},
+   mechanism_steps:[{callId:'abc',n:1,title:'Homolysis',verified}]});
+ const row=panel.locator('.mechanism-panel-reaction');
+ await row.waitFor();
+ await page.waitForFunction(()=>[...document.querySelectorAll('.mechanism-panel img')].every(i=>i.naturalWidth>0));
+ assert.equal(await before.evaluate(el=>el.isConnected),true);
+ assert.equal(await panel.locator('img').count(),4);
+ assert.equal(await row.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+ assert.equal(await page.locator('.rd-panel-source').count(),1);
+ await toggle.click();
+ await panel.waitFor({state:'hidden'});
+ await toggle.click();
+ await panel.waitFor();
+ console.log('PASS real starting structures remain accessible before and after the retained pathway');
 
- // Tall fixture keeps both the main column and the stacked conversation scrollable.
- task={...task,material_preview:Array.from({length:22},()=>({...preview[0],svg:preview[0].svg.replace('height="40"','height="120"')}))};
- await page.setViewportSize({width:1360,height:820});
- await svg.first().waitFor({state:'visible'});
- await page.waitForFunction(()=>document.documentElement.scrollHeight>window.innerHeight+600);
- const header=page.locator('.task-sticky-header');
- assert.equal(await header.locator('.task-heading').count(),1);
- assert.equal(await header.locator('.progress-strip').count(),1);
- assert.equal(await header.getByRole('button',{name:'回到最新',exact:true}).count(),1);
- assert.equal(await header.locator('.material-card').count(),0);
- await page.evaluate(()=>window.scrollTo(0,650));
- await page.waitForFunction(()=>window.scrollY>=640);
- const dock=page.locator('.conversation-dock');
- assert.equal(await page.locator('.sidebar-bottom .local').count(),0);
- assert.equal(await dock.locator('textarea').count(),1);
- assert.equal(await dock.locator('.conversation-label,.composer-hint').count(),0);
- const dockBox=await dock.boundingBox();
- assert.ok(Math.abs(dockBox.y+dockBox.height-820)<1);
- assert.equal(await dock.evaluate(el=>el.parentElement.style.getPropertyValue('--task-composer-height')),Math.round(dockBox.height)+'px');
- const pinned=await header.boundingBox();
- assert.equal(Math.round(pinned.y),61);
- assert.equal(Math.round((await page.locator('.workspace>.topbar').boundingBox()).y),0);
- const dialogue=page.locator('#research-dialogue');
- assert.ok((await dialogue.boundingBox()).y+1>=pinned.y+pinned.height);
- await header.getByRole('button',{name:'重命名',exact:true}).click();
- const modal=page.locator('.modal-backdrop');
- await modal.waitFor({state:'visible'});
- assert.equal(await dock.isVisible(),false);
- assert.equal(await page.evaluate(()=>!!document.elementFromPoint(750,80)?.closest('.modal-backdrop')),true);
- await page.keyboard.press('Escape');
- await modal.waitFor({state:'hidden'});
- assert.equal(await dock.isVisible(),true);
-
- await page.setViewportSize({width:1000,height:820});
- await page.emulateMedia({reducedMotion:'reduce'});
- await header.getByRole('button',{name:'回到最新',exact:true}).click();
- await page.waitForFunction(()=>{
-   const header=document.querySelector('.task-sticky-header').getBoundingClientRect();
-   const dialogue=document.querySelector('#research-dialogue').getBoundingClientRect();
-   return dialogue.top>=header.bottom && dialogue.top<window.innerHeight;
- });
- await page.setViewportSize({width:390,height:780});
- await page.evaluate(()=>window.scrollTo(0,660));
- assert.equal(await header.evaluate(el=>getComputedStyle(el).position),'static');
- assert.ok((await header.boundingBox()).y<0);
- const narrowDock=await dock.boundingBox();
- assert.ok(Math.abs(narrowDock.y+narrowDock.height-780)<1);
- assert.ok(narrowDock.x>=0 && narrowDock.x+narrowDock.width<=390);
- await page.goto(`http://127.0.0.1:${server.address().port}/`);
- assert.equal(await page.locator('.conversation-dock').count(),0);
- console.log('PASS desktop task header stays above results and conversation but below modals; narrow-window scroll remains unobstructed');
+ for(const width of [800,390]){
+  await page.setViewportSize({width,height:780});
+  await page.reload();
+  await toggle.waitFor();
+  await page.locator('.rd-panel-source').waitFor();
+  assert.equal(await panel.isVisible(),false);
+  const dock=await page.locator('.conversation-dock').boundingBox();
+  assert.ok(dock.x>=0 && dock.x+dock.width<=width && dock.y+dock.height<=781);
+  await toggle.click();
+  await row.waitFor();
+  await startBlock.locator('summary').click();
+  await startBlock.getByRole('button',{name:/查看起始结构/}).waitFor();
+  assert.equal(await row.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+  assert.equal(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+  await toggle.click();
+  await panel.waitFor({state:'hidden'});
+ }
+ console.log('PASS narrow task starts with readable conversation and opens complete structures without horizontal scrolling');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve))}

@@ -23,7 +23,7 @@ export default forwardRef<SketchHandle,{value:Drawing,onChange:(d:Drawing)=>void
    const bonds=[...s.bonds.values()].map((b:any)=>({a:ids.current.get(b.begin)!,b:ids.current.get(b.end)!,order:b.type===4?1.5:b.type}));
    if(bonds.some(b=>![1,1.5,2,3].includes(b.order)))issues.push(zh?'查询键需在搜索前改为确定的化学键。':'Replace query bonds with defined chemical bonds before search.');
    const ports=new Set(atoms.filter(a=>a.element==='*').map(a=>a.id));
-   const d:Drawing={...old,atoms,bonds,mode:ports.size?'periodic':old.mode,connections:old.connections.filter(c=>ports.has(c.a)&&ports.has(c.b)),molfile:serializer.serialize(s)};
+   const d:Drawing={...old,atoms,bonds,connections:old.connections.filter(c=>ports.has(c.a)&&ports.has(c.b)),molfile:serializer.serialize(s)};
    if(issues.length)d.editor_issue=issues.join(' ');else delete d.editor_issue;
    emitted.current=JSON.stringify(d);current.current=d;callbacks.current.onChange(d);setProblem(issues.join(' '));callbacks.current.onValidity(!issues.length)
   }catch(e){const message=(e as Error).message;setProblem(/单重态卡宾|查询键|Singlet carbenes|query bonds/.test(message)?message:friendlyError(e,zh));callbacks.current.onValidity(false)}

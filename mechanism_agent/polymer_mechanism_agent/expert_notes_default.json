@@ -1,0 +1,55 @@
+{
+  "enabled": true,
+  "version": 33,
+  "secs": [
+    {
+      "id": "x00000001",
+      "h": {
+        "zh": "反应思路",
+        "en": "Mechanistic cues"
+      }
+    }
+  ],
+  "state": {
+    "x00000001": [
+      "n00010001",
+      "n00010002",
+      "n00010003",
+      "n00010004"
+    ]
+  },
+  "sentences": {
+    "n00010001": {
+      "id": "n00010001",
+      "txt": {
+        "zh": "先看当前物种、电子态和实际要变的键。光反应要分清吸光物种和断裂后的片段。自由基可以留到下一步，后续捕获有利不足以把两步合并。\n",
+        "en": "Start from the current species, electronic state and bonds that change. Distinguish the light absorber from the fragments after cleavage. Radicals can persist. Favorable trapping alone cannot justify merging it with cleavage.\n"
+      },
+      "ev": []
+    },
+    "n00010002": {
+      "id": "n00010002",
+      "txt": {
+        "zh": "质子转移伴随成断键时，先把池内能再生的供受体（如羧酸、水）画进局部反应。若它能同时给氢和接氢，且没有分离离子的稳定依据，可用六中心接力避免直接四中心转移或额外的离子对。加成和消除仍可分步。核实空间可达性和氢的去向。\n",
+        "en": "For proton-coupled bond changes, first draw in an available regenerating donor/acceptor such as a carboxylic acid or water. If it can both donate and accept and separated ions lack stabilization, a six-centre relay can avoid a tight four-centre transfer or an extra ion pair. Addition and elimination may still be separate steps. Check geometry and track both hydrogens.\n"
+      },
+      "ev": []
+    },
+    "n00010003": {
+      "id": "n00010003",
+      "txt": {
+        "zh": "电荷分离要说明共振、离子配对或介质如何稳定它。电子转移要对上给体、受体及其状态。环大小和链上距离只能提示几何关系。确认拓扑合法后，仍要说明异常配位能否维持。指定产物本身不能证明路线可信。\n",
+        "en": "Explain how resonance, ion pairing or the medium could stabilize separated charges. Match the actual donor and acceptor states for electron transfer. Ring size and distance along a chain give geometric clues only. Topology alone cannot establish unusual coordination as a stable intermediate. A target product is no evidence for its route.\n"
+      },
+      "ev": []
+    },
+    "n00010004": {
+      "id": "n00010004",
+      "txt": {
+        "zh": "最终按核验的原子变化叙述。只在关键分叉交代依据，引用计算时给出来源标识，类比时说明差异，缺依据时说明未定。",
+        "en": "Describe the verified atom changes in the final explanation. At consequential forks only, identify the source of a calculation, state what differs in an analogy, or say what remains uncertain."
+      },
+      "ev": []
+    }
+  }
+}

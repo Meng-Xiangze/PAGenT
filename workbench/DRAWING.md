@@ -1,11 +1,9 @@
-# Hand drawing and collaborative editing
+# 绘制与协作
 
-On a new study, choose **Draw structure** to add atoms, bonds, rings, side groups and crosslinks. Hydrogens are filled in automatically, and an ordinary sketch does not need a name or a modelling form. Charge, unpaired electrons, isotope and automatic or manual hydrogens appear beside the canvas, or below it on a narrow screen.
+新建研究时可直接输入问题，也可打开 **绘制结构**。添加原子、键、环和侧基。属性面板可设置电荷、未成对电子、同位素和氢数。自动补氢会考虑已占用的端口。手动设置与电子状态不符时请检查所标的键、电荷和氢数。
 
-The drawing assistant can start from a written description or edit the current sketch. A suggestion is drawn on the same canvas. Accepting it keeps the edit. Keeping the original undoes the suggestion. The request, the wait and the reply stay in the drawing window. The browser keeps the draft. The structure, connections, revision and research task are stored with the session.
+**让助手帮忙改图。** 可以从文字开始，也可以指定修改当前草图。检查画布上的建议，接受或保留原图。仅此协作过程需要你决定是否接受修改。保存后发送问题，研究使用这份结构。普通文字研究由模型自行核对建池结果。
 
-A continuation mark is a real omitted connection, not an atom. An infinite repeat is a dashed tail. A known finite cutoff is a double slash on the omitted segment, and that mark is not a chemical end. Pair ports by hand or ask the model in one sentence. The model asks when a pairing, a shared exterior unit or a direction is missing, and it does not guess a network from a material name. Connections with the same cell offset share one exterior instance and are not copied on expansion. A real branch or crosslink is drawn inside the cell. Directional pairing joins cells.
+**给出边界。** 虚线尾表示周期续链，双斜杠表示有限截取处仍有省略连接。端口占据价位，不增加原子或端氢。真实支链、交联和化学端基画在单元内。已知相邻单元时给出端口配对和方向。通向同一邻胞的多个连接共用一个实例。
 
-A starting structure may be closed-shell, a radical or an ion. Automatic hydrogens follow bond order, charge and the stated radical count. Manual mode uses the hydrogen count you set. A port occupies a valence but does not add material or a capping hydrogen. A hydrogen count that contradicts the electronic state must be corrected. The editor does not silently change the radical count or neutralize a charge. A drawn ion uses the existing restricted-ion rules and does not invent an acid, a base or a counter-ion.
-
-After you confirm the structure, the agent builds the task from the drawn molecule or polymer context. A material abbreviation in the request does not replace the drawing. Drawing and text use the same search, checkpoints and replay.
+如果只知道组成与交联度，请在问题中说明统计假设与未知量。具体采样结构是一种实现，无法据此还原试样唯一的邻接关系。详见[物料池](../mechanism/README.md)。

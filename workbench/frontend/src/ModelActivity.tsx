@@ -1,8 +1,8 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {BrainCircuit,Check,AlertCircle,LoaderCircle,ChevronDown,ArrowDown,Sparkles,Wrench} from 'lucide-react';
+import {BrainCircuit,Check,AlertCircle,LoaderCircle,ChevronDown,ArrowDown,Wrench} from 'lucide-react';
 import Markdown from './Markdown';
-import VerifyStepActivity from './VerifyStepActivity';
 import ChatChemistry,{chatDrawing} from './ChatChemistry';
+import VerifyStepActivity from './VerifyStepActivity';
 import {activityRecords,activityTimeline,activityKey,formatEventDuration,liveRecordState,toolName,toolSummary,ActivityRecord} from './activity';
 import {friendlyError} from './errors';
 import {presentReply} from './presentation';
@@ -20,7 +20,7 @@ function eventDuration(start:number|undefined,end:number|undefined,running:boole
  return formatEventDuration(Math.max(0,stop-start));
 }
 
-function Reasoning({row,running,clock,zh}:{row:ActivityRecord,running:boolean,clock:number,zh:boolean}){
+export function Reasoning({row,running,clock,zh}:{row:ActivityRecord,running:boolean,clock:number,zh:boolean}){
  const body=useRef<HTMLDivElement>(null),[track,setTrack]=useState(true);
  const [choice,setChoice]=useState<boolean|null>(null),hasText=!!row.reasoning||!!row.summaries?.length,open=choice??false;
  useEffect(()=>{if(running&&track&&body.current)body.current.scrollTop=body.current.scrollHeight},[row.reasoning,track,running]);
@@ -36,7 +36,7 @@ function plainTool(row:ActivityRecord){
  if(row.type!=='tool'||row.tool==='verify_step'||row.tool==='draw_chemistry')return false;
  return true;
 }
-function ToolLine({row,task,clock,zh,connectionLost}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean}){
+export function ToolLine({row,task,clock,zh,connectionLost}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean}){
  const [open,setOpen]=useState(false);
  const state=liveRecordState(row,liveFor(row,task)),active=state==='running'&&!connectionLost,r=row.result||{};
  const took=eventDuration(row.time,row.end,active,clock);
@@ -63,15 +63,18 @@ function ToolLine({row,task,clock,zh,connectionLost}:{row:ActivityRecord,task:an
 function ToolActivity({row,task,clock,zh,connectionLost,attempt}:{row:ActivityRecord,task:any,clock:number,zh:boolean,connectionLost:boolean,attempt?:number}){
  const state=liveRecordState(row,liveFor(row,task)),active=state==='running'&&!connectionLost,r=row.result||{};
  const took=eventDuration(row.time,row.end,active,clock);
- if(row.tool==='verify_step')return <VerifyStepActivity row={row} state={state} zh={zh} connectionLost={connectionLost} duration={took} attempt={attempt}/>;
- if(row.tool==='draw_chemistry'){
-  const drawing=chatDrawing(r.chemical_drawing);
-  if(drawing)return <ChatChemistry drawing={drawing} zh={zh}/>;
-  return <p className="chat-chemistry-issue">{zh?'这次未能绘制化学结构。':'Could not draw this chemical structure.'}</p>;
+ // Older sessions stored drawings as tool calls, outside the verified path.
+ if(row.tool==='draw_chemistry'&&state!=='running'){
+  const drawing=state==='error'?null:chatDrawing(r.chemical_drawing);
+  if(!drawing)return <p className="rd-caption">{zh?'无法显示此化学结构。':'Could not draw this chemical structure.'}</p>;
+  return <div className={r.step_withdrawn?'rd-withdrawn':undefined}>
+   {r.step_withdrawn&&<small>{zh?'已撤回':'Withdrawn'}</small>}<ChatChemistry drawing={drawing} zh={zh}/>
+  </div>;
  }
+ if(row.tool==='verify_step')return <VerifyStepActivity row={row} state={state} zh={zh} connectionLost={connectionLost} duration={took} attempt={attempt}/>;
  return <ToolLine row={row} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>
 }
-function ToolGroup({rows,task,clock,zh,connectionLost}:{rows:ActivityRecord[],task:any,clock:number,zh:boolean,connectionLost:boolean}){
+export function ToolGroup({rows,task,clock,zh,connectionLost}:{rows:ActivityRecord[],task:any,clock:number,zh:boolean,connectionLost:boolean}){
  const n=rows.length;
  return <details className="tool-group">
   <summary><Wrench size={13}/><span>{zh?`已调用 ${n} 个工具`:`Used ${n} tools`}</span><ChevronDown size={12}/></summary>
@@ -95,8 +98,8 @@ export default function ModelActivity({task,lang,clock,compact=false,connectionL
  const reportRow=suppressReport&&reportText?[...timeline].reverse().find(row=>presentReply(assistantText(row)||'',lang)===reportText):undefined;
  const latest=events[events.length-1],sinceUpdate=latest?Math.max(0,clock-latest.time):0;
  const stalled=task.live&&!connectionLost&&!!latest&&sinceUpdate>15&&['model_waiting','model_thinking','model_reply'].includes(phase);
- const hasActive=current.some(r=>(r.type==='tool'&&r.tool!=='draw_chemistry'&&r.state==='running'&&liveFor(r,task))||(r.type==='model'&&r.state==='running'&&liveFor(r,task)&&!r.pendingTool&&(!!r.text||(phase==='model_thinking'&&(r.thinking||!!r.reasoning)))));
- const status=task.stop_requested?(zh?'正在停止并保存':'Stopping and saving'):phase==='model_waiting'?(zh?'等待模型返回':'Waiting for model response'):phase==='model_thinking'?(zh?'正在思考':'Thinking'):phase==='model_reply'?(zh?'正在整理回复':'Preparing reply'):phase==='model_tool_preparing'?(task.active_tool==='draw_chemistry'?(zh?'正在准备化学结构':'Preparing chemical structures'):(zh?'正在准备：':'Preparing: ')+toolName(task.active_tool,zh)):phase==='tool'?(task.active_tool==='draw_chemistry'?(zh?'正在绘制化学结构':'Drawing chemical structures'):toolName(task.active_tool,zh)):phase==='search'?(zh?'正在搜索反应路径':'Searching reaction pathways'):phase==='review'?(zh?'正在审阅结果':'Reviewing results'):(zh?'正在处理':'Working');
+ const hasActive=current.some(r=>(r.type==='tool'&&r.state==='running'&&liveFor(r,task))||(r.type==='model'&&r.state==='running'&&liveFor(r,task)&&!r.pendingTool&&(!!r.text||(phase==='model_thinking'&&(r.thinking||!!r.reasoning)))));
+ const status=task.stop_requested?(zh?'正在停止并保存':'Stopping and saving'):phase==='model_waiting'?(zh?'等待模型返回':'Waiting for model response'):phase==='model_thinking'?(zh?'正在思考':'Thinking'):phase==='model_reply'?(zh?'正在整理回复':'Preparing reply'):phase==='model_tool_preparing'?((zh?'正在准备：':'Preparing: ')+toolName(task.active_tool,zh)):phase==='tool'?toolName(task.active_tool,zh):phase==='search'?(zh?'正在搜索反应路径':'Searching reaction pathways'):phase==='review'?(zh?'正在审阅结果':'Reviewing results'):(zh?'正在处理':'Working');
  function message(m:any,key:string){return <article className={m.role==='user'?'user-message':'model-text legacy-reply'} key={key}><small>{m.role==='user'?(zh?'你':'You'):'PAGenT'}</small>{m.role==='user'?<div>{m.content}</div>:m.legacy?<details className="legacy-transcript"><summary>{zh?'展开历史回复':'Read historical reply'}</summary><Markdown text={presentReply(m.content||'',lang)}/></details>:<Markdown text={presentReply(m.content||'',lang)}/>}</article>}
  function model(row:ActivityRecord){
   const state=liveRecordState(row,liveFor(row,task)),unfinished=state==='interrupted'||state==='error',running=state==='running'&&liveFor(row,task)&&!connectionLost;
@@ -111,7 +114,6 @@ export default function ModelActivity({task,lang,clock,compact=false,connectionL
 
  return <section className="model-activity agent-conversation" aria-label={zh?'研究对话':'Research conversation'} ref={section}>
   <div className="conversation-content">
-  {!compact&&<div className="conversation-label"><Sparkles size={13}/>PAGenT · {zh?'研究对话':'Research conversation'}</div>}
   <div className="agent-timeline">{(()=>{const nodes:React.ReactNode[]=[];for(let i=0;i<timeline.length;){const row=timeline[i];if(plainTool(row)){let j=i;while(j<timeline.length&&plainTool(timeline[j]))j++;const group=timeline.slice(i,j);nodes.push(group.length>1?<ToolGroup key={activityKey(group[0])} rows={group} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>:<ToolActivity key={activityKey(group[0])} row={group[0]} task={task} clock={clock} zh={zh} connectionLost={connectionLost}/>);i=j;continue}if(row!==reportRow)nodes.push(row.type==='message'?message(row.message,activityKey(row)):row.type==='tool'?<ToolActivity key={activityKey(row)} row={row} task={task} clock={clock} zh={zh} connectionLost={connectionLost} attempt={attemptNumbers.get(row.id)}/>:model(row));i++}return nodes})()}</div>
   {!task.live&&task.status==='drawing_proposed'&&task.drawing_proposal&&(!task.drawing_proposal.explanation||!messages.some((m:any)=>m.role==='assistant'&&presentReply(m.content||'',lang)===presentReply(task.drawing_proposal.explanation,lang)))&&<article className="model-text drawing-result"><small>PAGenT</small><p>{zh?'结构修改草稿已生成，请查看画布。':'The revised structure is ready on the canvas.'}</p><Markdown text={presentReply(task.drawing_proposal.explanation||'',lang)}/></article>}
   {!task.live&&['paused','interrupted'].includes(task.status)&&<p role="status">{zh?'本轮已停止，进度已保存。':'This run stopped; progress is saved.'}</p>}
