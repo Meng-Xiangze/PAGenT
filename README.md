@@ -10,7 +10,7 @@ Both models answered the same 89 questions. The [cases](cases) directory contain
 
 | Model | First answer | After up to three corrections | Study records |
 | --- | ---: | ---: | --- |
-| **DeepSeek Flash low** | 72/89 (80.90%) | 87/89 (97.75%) | [89 answers](cases/deepseek-flash-low/first-pass) · [Feedback](cases/deepseek-flash-low/corrections) · [Grades](cases/deepseek-flash-low/README.md#first-pass-assessment) |
+| **DeepSeek-V4.1-Flash-1214 low** | 72/89 (80.90%) | 87/89 (97.75%) | [89 answers](cases/deepseek-flash-low/first-pass) · [Feedback](cases/deepseek-flash-low/corrections) · [Grades](cases/deepseek-flash-low/README.md#first-pass-assessment) |
 | **GPT-6.3-Astra low** | 87/89 (97.75%) | 89/89 (100%) | [89 answers](cases/GPT6.3-Astra-Low/first-pass) · [Feedback](cases/GPT6.3-Astra-Low/corrections) · [Grades](cases/GPT6.3-Astra-Low/README.md#first-pass-assessment) |
 
 [Study design](cases/README.md#study-design) · [Grading criteria](cases/README.md#grading-criteria) · [Case files](cases) · [Offline replay](#offline-replay)
