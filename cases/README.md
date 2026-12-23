@@ -1,10 +1,10 @@
 # PAGenT 0.9.1 · Paired model study
 
-[Results side by side](../README.md#92-cases) · [Questions](questions.jsonl) · [Offline criteria](criteria.json) · [Offline replication](#offline-replication)
+[Results side by side](../README.md#95-cases) · [Questions](questions.jsonl) · [Offline criteria](criteria.json) · [Offline replication](#offline-replication)
 
 | Archive | [DeepSeek Flash low](deepseek-flash-low/README.md) | [GPT-6.3-Astra low](GPT6.3-Astra-Low/README.md) |
 | --- | --- | --- |
-| First answers | [92 cases](deepseek-flash-low/first-pass/README.md) | [92 cases](GPT6.3-Astra-Low/first-pass/README.md) |
+| First answers | [95 cases](deepseek-flash-low/first-pass/README.md) | [95 cases](GPT6.3-Astra-Low/first-pass/README.md) |
 | Chemical review | [Assessment](deepseek-flash-low/README.md#first-pass-assessment) · [Grades](deepseek-flash-low/grades.csv) | [Assessment](GPT6.3-Astra-Low/README.md#first-pass-assessment) · [Grades](GPT6.3-Astra-Low/grades.csv) |
 | Agent activity | [Summary](deepseek-flash-low/results.md) · [Metrics](deepseek-flash-low/metrics.csv) | [Summary](GPT6.3-Astra-Low/results.md) · [Metrics](GPT6.3-Astra-Low/metrics.csv) |
 | Corrections | [17 cases](deepseek-flash-low/corrections/README.md) · [25 rounds](deepseek-flash-low/corrections/rounds.csv) | [2 cases](GPT6.3-Astra-Low/corrections/README.md) · [3 rounds](GPT6.3-Astra-Low/corrections/rounds.csv) |
@@ -16,7 +16,7 @@ What can one agent do with a chemical graph, a set of editing primitives and a l
 
 | Component | Protocol |
 | --- | --- |
-| Inputs | [92 original English questions](questions.jsonl), run once per model in order. The [offline criteria](criteria.json) describe 87 target prompts and 5 controls. |
+| Inputs | [95 original English questions](questions.jsonl), with one archived first session per model and question. The [offline criteria](criteria.json) describe 90 target prompts and 5 controls. |
 | Policy | DeepSeek Flash and GPT-6.3-Astra each ran at low reasoning effort. Up to 64 requests per session. No human correction, second reviewer or selection among runs. |
 | Tools | The agent defines the initial pool and its own endpoint, expands chains, uses available supplies, checks and commits events, retracts proposals and decides when to stop. |
 | Context | Ten shared topology primitives with role examples, [mechanistic notes](../mechanism_agent/polymer_mechanism_agent/expert_notes_default.json) and [calculation data](../evidence/README.md). The visible tools and instructions follow the state of the session. |
@@ -31,7 +31,9 @@ What can one agent do with a chemical graph, a set of editing primitives and a l
 
 ## Follow-up study
 
-Codex assessed the retained pathways and answers against the same [grading criteria](#grading-criteria). The project author adjudicated eight flagged Flash first answers and reviewed the Flash corrections. Codex reviewed the [Astra answers](GPT6.3-Astra-Low/README.md). The project author approved all six first answers to questions 90–92. Each case graded Partial or Fail continued from a copy of its original session and database. One correction comprises one feedback message, all subsequent tool actions and the revised answer. The first feedback was fixed before each follow-up study. Later feedback addressed the most recent answer. Each case stopped at the first full pass or after three corrections.
+The feedback cohort covers cases 01–92. Cases 93–95 contribute only to the first-pass results.
+
+Codex assessed the retained pathways and answers against the same [grading criteria](#grading-criteria). The project author adjudicated eight flagged Flash first answers and reviewed the Flash corrections. Codex reviewed the [Astra answers](GPT6.3-Astra-Low/README.md). The project author approved all six first answers to questions 90–92. Codex assessed the six radiation sessions under the same criteria. Each case in the feedback cohort graded Partial or Fail continued from a copy of its original session and database. One correction comprises one feedback message, all subsequent tool actions and the revised answer. The first feedback was fixed before each follow-up study. Later feedback addressed the most recent answer. Each case stopped at the first full pass or after three corrections.
 
 The [Flash](deepseek-flash-low/corrections/README.md) and [Astra](GPT6.3-Astra-Low/corrections/README.md) reviews reproduce the feedback, retained mechanisms and assessments. Each row of the corresponding rounds table links a correction to its first answer by SHA-256. All first answers retain their original grades.
 
@@ -57,7 +59,8 @@ Both models ran PAGenT 0.9.1 with the same Python environment, hash seed, reacti
 | --- | --- | ---: | ---: |
 | 01–89 | [65c9dd6](https://github.com/Meng-Xiangze/PAGenT/commit/65c9dd636e65e0f81821837da57716bc4a0ad331) | 1,014 | 829 |
 | 90–92 | [bbaa303](https://github.com/Meng-Xiangze/PAGenT/commit/bbaa3038894ed583cc8f8d2a6354ebeea8f85df2) | 37 | 36 |
-| Total | | 1,051 | 865 |
+| 93–95 | [055c424](https://github.com/Meng-Xiangze/PAGenT/commit/055c424e7a34dc955cb6b0a435971bac5e2d241e) | 57 | 45 |
+| Total | | 1,108 | 910 |
 
 Each manifest stores shared settings under `snapshot` and preserves the ordered case IDs, source hashes, prompt digest, timestamps and request count for each batch under `runs`. The `publication` section identifies the sources used for the current diagrams and offline checks. The figures use the recorded atom numbers, hydrogen origins, bond changes and unpaired electron counts. The original model text remains in `record.json`.
 
@@ -69,7 +72,7 @@ Each case contains a readable page and a `record.json` with the original tool ar
 
 **Structural checks** answer two separate questions. Did the final pool satisfy the agent's own declaration? Did it match the independent offline query? Agreement alone does not establish that the initial structure was transcribed correctly, that a pathway dominates, or that a measured barrier exists. Controls are counted separately. No chemical grades are inferred from these columns.
 
-**Optical events** count absorptions, crossings and relaxation separately from chemical steps. The original question supplies any light condition. Excitation is a declared electronic hypothesis. A drawing with ‡ shows the proposed bond changes. See [state conventions](../docs/architecture.md#electronic-events).
+**Electronic events** are counted separately from chemical steps. Cases 93–95 cover gamma irradiation of polyethylene, X-ray radiolysis in aqueous PEO and electron-beam degradation of PTFE. The [electron balance](../mechanism/pagent_engine/radiation.py) tracks emissions, captures and net beam input. Hydration and trapping are mechanistic interpretations. The original question supplies any light condition. Excitation is a declared electronic hypothesis. A drawing with ‡ shows the proposed bond changes. See [state conventions](../docs/architecture.md#electronic-events).
 
 ## Offline replication
 
@@ -79,7 +82,7 @@ Run the following command from the root of a full Git clone with the [Python dep
 python cases/compare.py
 ```
 
-The [comparison](compare.py) verifies both execution commits, replays both first-session archives, regenerates per-case measurements in memory and checks them against each CSV. It checks the initial input hashes, grade references, follow-up records and stopping rule, then reports cumulative passes. Chemical grades remain review judgments. Correction records are checked by digest and metadata rather than replayed.
+The [comparison](compare.py) verifies all three execution commits, replays both first-session archives, regenerates per-case measurements in memory and checks them against each CSV. It checks the initial input hashes, grade references, follow-up records and stopping rule, then reports cumulative passes. Chemical grades remain review judgments. Correction records are checked by digest and metadata rather than replayed.
 
 To inspect one study, supply its first-pass directory. Both commands default to DeepSeek Flash low.
 

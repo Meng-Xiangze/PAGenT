@@ -1,22 +1,24 @@
 # PAGenT
 
-**Polymer Ageing Genome / Generation Toolkits** · 0.9.1 · [**92 cases**](#92-cases) · [Run locally](#run-the-workbench) · [Cite](CITATION.cff) · [Apache 2.0](LICENSE) · [中文工作台指南](workbench/README.md)
+**Polymer Ageing Genome / Generation Toolkits** · 0.9.1 · [**95 cases**](#95-cases) · [Run locally](#run-the-workbench) · [Cite](CITATION.cff) · [Apache 2.0](LICENSE) · [中文工作台指南](workbench/README.md)
 
 PAGenT is an AI agent for exploring polymer ageing and degradation. It turns a description of a material, its environment and an observed change into a proposed mechanism. The agent works on a numbered molecular graph, inspects the products of each proposed step and can revise its path before answering.
 
-## 92 cases
+## 95 cases
 
-Both models answered the same 92 questions. The [cases](cases) directory contains the published records. The workbench opens your own workspace and never imports these records into your history or model context.
+Both models answered the same 95 questions. The [cases](cases) directory contains the published records. The workbench opens your own workspace and never imports these records into your history or model context.
 
-| Model | First answer | After up to three corrections | Study records |
+| Model | First answer · 95 cases | After up to three corrections · 92 cases | Study records |
 | --- | ---: | ---: | --- |
-| **DeepSeek-V4.1-Flash-1214 low** | 75/92 (81.52%) | 90/92 (97.83%) | [92 answers](cases/deepseek-flash-low/first-pass) · [Feedback](cases/deepseek-flash-low/corrections) · [Grades](cases/deepseek-flash-low/README.md#first-pass-assessment) |
-| **GPT-6.3-Astra low** | 90/92 (97.83%) | 92/92 (100%) | [92 answers](cases/GPT6.3-Astra-Low/first-pass) · [Feedback](cases/GPT6.3-Astra-Low/corrections) · [Grades](cases/GPT6.3-Astra-Low/README.md#first-pass-assessment) |
+| **DeepSeek-V4.1-Flash-1214 low** | 77/95 (81.05%) | 90/92 (97.83%) | [95 answers](cases/deepseek-flash-low/first-pass) · [Feedback](cases/deepseek-flash-low/corrections) · [Grades](cases/deepseek-flash-low/README.md#first-pass-assessment) |
+| **GPT-6.3-Astra low** | 93/95 (97.89%) | 92/92 (100%) | [95 answers](cases/GPT6.3-Astra-Low/first-pass) · [Feedback](cases/GPT6.3-Astra-Low/corrections) · [Grades](cases/GPT6.3-Astra-Low/README.md#first-pass-assessment) |
+
+The feedback study covered cases 01–92. The radiation extension (93–95) reports first answers only.
 
 [Study design](cases/README.md#study-design) · [Grading criteria](cases/README.md#grading-criteria) · [Case files](cases) · [Offline replay](#offline-replay)
 
 <details>
-<summary><strong>Browse all 92 cases side by side</strong> · Original questions, mechanisms and feedback</summary>
+<summary><strong>Browse all 95 cases side by side</strong> · Original questions, mechanisms and feedback</summary>
 
 Select a first grade to open the original question, answer and mechanism. Where feedback was given, the second link shows the final grade and the number of corrections. R1, R2 and R3 denote the last round completed.
 
@@ -114,6 +116,9 @@ Select a first grade to open the original question, answer and mechanism. Where 
 | 90 | Photosensitized oxidation of cis-polyisoprene | [Pass](cases/deepseek-flash-low/first-pass/90) | [Pass](cases/GPT6.3-Astra-Low/first-pass/90) |
 | 91 | Photosensitized oxidation of polybutadiene | [Pass](cases/deepseek-flash-low/first-pass/91) | [Pass](cases/GPT6.3-Astra-Low/first-pass/91) |
 | 92 | Photosensitized crosslinking of poly(vinyl cinnamate) | [Pass](cases/deepseek-flash-low/first-pass/92) | [Pass](cases/GPT6.3-Astra-Low/first-pass/92) |
+| 93 | Polyethylene crosslinking and hydrogen evolution | [Pass](cases/deepseek-flash-low/first-pass/93) | [Pass](cases/GPT6.3-Astra-Low/first-pass/93) |
+| 94 | Backbone scission of aqueous poly(ethylene oxide) | [Pass](cases/deepseek-flash-low/first-pass/94) | [Pass](cases/GPT6.3-Astra-Low/first-pass/94) |
+| 95 | Electron-beam degradation of PTFE | [Partial](cases/deepseek-flash-low/first-pass/95) | [Pass](cases/GPT6.3-Astra-Low/first-pass/95) |
 
 </details>
 
@@ -148,7 +153,7 @@ Language, unsent drafts and research history stay in your local workspace. Use `
 | Question | Operation |
 | --- | --- |
 | What material is present? | The agent specifies molecules, electronic states, repeat units, continuation ports and available supplies. A sampled copolymer or network retains its neighbours after withdrawal. |
-| What can change? | Ten topology primitives check chemical edits. Absorption, intersystem crossing and relaxation have their own electronic records. |
+| What can change? | Ten topology primitives check chemical edits. Electronic events distinguish optical excitation from ionizing radiation. The engine tracks emitted and captured electrons through each step and withdrawal. |
 | What evidence would help? | The agent can inspect a conformation, compare reference data, preview a small model or request an independent PySCF calculation. |
 | What accounts for the product? | The engine checks the declared endpoint against the final pool and traces contributing events through the path. |
 
@@ -158,7 +163,7 @@ In a ‡ diagram, **long blue dashes** mark bonds being formed and **short orang
 
 ## Offline replay
 
-Browse the [case files](cases) directly. To check the study from a full Git clone, install the [Python dependencies](requirements.txt) and run the following command from the repository root. It checks both execution commits, replays all 184 first answers offline and verifies the score tables and feedback records.
+Browse the [case files](cases) directly. To check the study from a full Git clone, install the [Python dependencies](requirements.txt) and run the following command from the repository root. It checks all three execution commits, replays all 190 first answers offline and verifies the score tables and feedback records.
 
 ```sh
 python cases/compare.py

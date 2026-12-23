@@ -36,6 +36,8 @@ flowchart TD
 
 ## Electronic events
 
+### Optical excitation and relaxation
+
 A photon prepares a proposed state of a molecule or complex. The [electronic event layer](../mechanism/pagent_engine/photophysics.py) separates a vertical transition at fixed nuclear geometry from subsequent chemistry. See the IUPAC definitions of the [Franck–Condon principle](https://goldbook.iupac.org/terms/view/F02510), [charge-transfer transitions](https://goldbook.iupac.org/terms/view/C01008) and [intersystem crossing](https://goldbook.iupac.org/terms/view/I03123).
 
 ```mermaid
@@ -66,6 +68,19 @@ The supported light-driven protocol requires a separate absorption before isolat
 ### Ionizing radiation
 
 An explicit ionizing source enables three events in the same proposal and commitment loop. An irradiation verb alone does not establish that a source is ionizing. For a specified beam, the beam does not also count as UV illumination. A separate optical source can be stated.
+
+```mermaid
+flowchart LR
+    A["Energy deposition"] -->|"radiation.excite"| E["Addressed excitation"]
+    A -->|"radiation.ionize"| I["Ionized molecule or fragments"]
+    I -->|"electron out"| L["Available electrons"]
+    B["Incident electron beam"] --> L
+    L -->|"radiation.capture"| C["Reduced molecule or fragments"]
+    E --> P["Chemical steps"]
+    I --> P
+    C --> P
+    C --> S["Separate electron sink"]
+```
 
 | Event | Local representation | Electron balance |
 | --- | --- | --- |

@@ -8,7 +8,7 @@ The agent names atoms and proposes an event. The [rule interpreter](pagent_engin
 
 For a reversible primitive, the atom roles stay fixed. `direction="forward"` applies the listed changes and `direction="reverse"` inverts them. When only one direction matches, the agent can omit the direction. If both match, `check_steps` returns `ambiguous_direction` and leaves no pending proposal. The agent chooses a direction and `commit_step` uses that choice.
 
-[Electronic events](pagent_engine/photophysics.py) share the proposal, commit and withdrawal operations with chemical events. The study counts absorption, intersystem crossing and relaxation separately. The [electronic state conventions](../docs/architecture.md#electronic-events) specify how a subsequent chemical event uses the excitation.
+[Electronic events](pagent_engine/photophysics.py) share the proposal, commit and withdrawal operations with chemical events. The study counts absorption, intersystem crossing and relaxation separately. Under [ionizing radiation](pagent_engine/radiation.py), the agent can specify excitation, ionization or electron capture. It can address a carbon-bound hydrogen as `H@n` without rewriting the starting material. The [electronic state conventions](../docs/architecture.md#electronic-events) specify how a subsequent chemical event uses the excitation.
 
 ## Representing the material
 

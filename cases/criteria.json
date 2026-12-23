@@ -90,5 +90,8 @@
   "89": {"title": "Photoexcitation and recovery of 2-hydroxybenzophenone", "query": {"same": true}},
   "90": {"title": "Photosensitized oxidation of cis-polyisoprene", "query": {"chain": ["C=C-C-O-[OH]"]}},
   "91": {"title": "Photosensitized oxidation of polybutadiene", "query": {"chain": ["C=C-C-O-[OH]"]}},
-  "92": {"title": "Photosensitized crosslinking of poly(vinyl cinnamate)", "query": {"chain": ["[CH]1(C(=O)O)[CH](-c2ccccc2)[CH][CH]1"]}}
+  "92": {"title": "Photosensitized crosslinking of poly(vinyl cinnamate)", "query": {"chain": ["[CH]1(C(=O)O)[CH](-c2ccccc2)[CH][CH]1"]}},
+  "93": {"title": "Polyethylene crosslinking and hydrogen evolution", "query": {"formed": ["[CH]-[CH]"], "free": ["[H][H]"]}},
+  "94": {"title": "Backbone scission of aqueous poly(ethylene oxide)", "query": {"cleaved": ["[C:1]-[C,O:2]"]}},
+  "95": {"title": "Electron-beam degradation of PTFE", "query": {"free": ["[F-]"], "cleaved": ["[C:1](F)(F)-[C:2](F)(F)"], "chain": ["C(F)(F)=C(F)-C(F)F"]}}
 }

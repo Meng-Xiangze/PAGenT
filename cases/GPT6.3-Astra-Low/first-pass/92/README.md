@@ -1,6 +1,6 @@
 # 92 · Photosensitized crosslinking of poly(vinyl cinnamate)
 
-[All cases](../README.md)  ·  [Operation record](record.json)  ·  [← 91](../91/README.md)
+[All cases](../README.md)  ·  [Operation record](record.json)  ·  [← 91](../91/README.md)  ·  [93 →](../93/README.md)
 
 **Answered** · declared target matched · 14 requests
 

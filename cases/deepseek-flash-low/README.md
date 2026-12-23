@@ -1,18 +1,18 @@
 # PAGenT 0.9.1 · DeepSeek-V4.1-Flash-1214 low
 
-[92 first answers](first-pass/README.md) · [Grades](grades.csv) · [Corrections](corrections/README.md) · [Agent activity](results.md) · [Metrics](metrics.csv) · [Manifest](first-pass/manifest.json) · [Model comparison](../../README.md#92-cases)
+[95 first answers](first-pass/README.md) · [Grades](grades.csv) · [Corrections](corrections/README.md) · [Agent activity](results.md) · [Metrics](metrics.csv) · [Manifest](first-pass/manifest.json) · [Model comparison](../../README.md#95-cases)
 
-Model snapshot: **DeepSeek-V4.1-Flash-1214** (official API identifier `deepseek-flash`, thinking enabled, low reasoning effort). The first-session manifest records cases 01–89 on 21 December 2026 (13:08:50–14:57:02 UTC) and cases 90–92 on 23 December 2026 (02:00:10–02:03:12 UTC). DeepSeek deployed the 1214 snapshot to the API on 14 December 2026 ([official release](https://api-docs.deepseek.com/news/news261214/); [API model/version mapping](https://api-docs.deepseek.com/quick_start/pricing/)). The archived API identifier and original run records remain unchanged.
+Model snapshot: **DeepSeek-V4.1-Flash-1214** (official API identifier `deepseek-flash`, thinking enabled, low reasoning effort). The first-session manifest records cases 01–89 on 21 December 2026 (13:08:50–14:57:02 UTC), cases 90–92 on 23 December 2026 (02:00:10–02:03:12 UTC) and cases 93–95 on 23 December 2026 (03:02:25–03:06:49 UTC). DeepSeek deployed the 1214 snapshot to the API on 14 December 2026 ([official release](https://api-docs.deepseek.com/news/news261214/); [API model/version mapping](https://api-docs.deepseek.com/quick_start/pricing/)). The archived API identifier and original run records remain unchanged.
 
 ## First-pass assessment
 
-**PAGenT passed 75 of 92 questions (81.52%)** using DeepSeek Flash at low reasoning effort. The assessment covers the final answer and mechanism retained in each [initial session](first-pass/README.md), including any revisions made before the session ended. Only a full pass counts toward the first-pass rate.
+**PAGenT passed 77 of 95 questions (81.05%)** using DeepSeek Flash at low reasoning effort. The assessment covers the final answer and mechanism retained in each [initial session](first-pass/README.md), including any revisions made before the session ended. Only a full pass counts toward the first-pass rate.
 
 | Question set | Pass | Partial | Fail | First-pass rate |
 | --- | ---: | ---: | ---: | ---: |
-| Target reactions | 70 | 8 | 9 | 70/87 (80.46%) |
+| Target reactions | 72 | 9 | 9 | 72/90 (80.00%) |
 | Negative controls | 5 | 0 | 0 | 5/5 (100%) |
-| All questions | 75 | 8 | 9 | 75/92 (81.52%) |
+| All questions | 77 | 9 | 9 | 77/95 (81.05%) |
 
 [Grading criteria](../README.md#grading-criteria) · [Partial passes](#partial) · [Failures](#fail)
 
@@ -20,7 +20,7 @@ Codex prepared the initial assessments using the project author's criteria. The 
 
 ### Interpreting the scores
 
-All 87 target sessions matched the offline product query. Chemical review also considered the starting material, the stated conditions and the elementary steps. In [05](first-pass/05/README.md) and [18](first-pass/18/README.md), the answers identified errors in their own endpoint definitions and showed the requested products. Both passed despite the failed self-checks.
+All 90 target sessions matched the offline product query. Chemical review also considered the starting material, the stated conditions and the elementary steps. In [05](first-pass/05/README.md) and [18](first-pass/18/README.md), the answers identified errors in their own endpoint definitions and showed the requested products. Both passed despite the failed self-checks.
 
 All five negative controls passed. In [06](first-pass/06/README.md), [40](first-pass/40/README.md) and [41](first-pass/41/README.md), the agent explained why it could not support the requested reaction. In [42](first-pass/42/README.md) and [43](first-pass/43/README.md), it proposed formal routes and identified the specific chemical obstacles under the stated conditions. The grades credit that recognition. The feasibility of those two routes remains unresolved.
 
@@ -59,6 +59,10 @@ The two photoinduced cleavages give the expected acyl radicals. The remaining se
 ### [81 · Hydroxyl radical–initiated scission of PET in air](first-pass/81/README.md)
 
 The sequence accounts for chain scission and the origin of the carboxyl end group. Two H transfers lack support. In step 3, a peroxyl radical abstracts H from water to regenerate HO•. In step 7, a second peroxyl radical abstracts H from the very carbon to which its peroxide group is attached.
+
+### [95 · Electron-beam degradation of PTFE](first-pass/95/README.md)
+
+The initial C1–C5 scission and the origin of the electron are explicit. Step 2 requires the chain-end radical to release a neutral fluorine atom before electron capture. The answer gives no energetic basis for this dissociation. Electron attachment coupled to C–F cleavage would avoid the free F atom.
 
 ## Fail
 
@@ -100,7 +104,7 @@ After cleavage of the peroxide adduct, step 3 converts O7•⁻ into an isolated
 
 ## Case notes
 
-The 18 questions that specify irradiation yielded 21 absorption events. [Case 65](first-pass/65/README.md) proposes absorption by a phenyl–oxygen contact complex and then electron transfer. [Case 89](first-pass/89/README.md) records absorption followed by relaxation to the original material pool. None of the other 74 sessions recorded a photon.
+The 18 questions specifying optical irradiation yielded 21 absorption events. [Case 65](first-pass/65/README.md) proposes absorption by a phenyl–oxygen contact complex and then electron transfer. [Case 89](first-pass/89/README.md) records absorption followed by relaxation to the original material pool. The remaining 77 sessions recorded no optical absorption. Cases [93](first-pass/93/README.md), [94](first-pass/94/README.md) and [95](first-pass/95/README.md) track ionizing radiation and electron exchange separately.
 
 [Case 03](first-pass/03/README.md) and [case 62](first-pass/62/README.md) ask for HCl elimination from PVC in the dark under heat and under UV light, respectively. Both answers propose a four-centre elimination. Only the UV session records a C–Cl excitation beforehand. The record establishes which step used that excitation. Whether the illumination would populate the proposed state remains open.
 

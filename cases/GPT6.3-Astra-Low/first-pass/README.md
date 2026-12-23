@@ -1,6 +1,6 @@
 # PAGenT 0.9.1 · GPT-6.3-Astra low · First answers
 
-Execution commits · 01–89 `65c9dd6` · 90–92 `bbaa303` · [Reproducibility manifest](manifest.json)
+Execution commits · 01–89 `65c9dd6` · 90–92 `bbaa303` · 93–95 `055c424` · [Reproducibility manifest](manifest.json)
 
 One session per question, run in order with separate databases. The model saw shared illustrations of the primitives. Prior answers and evaluation targets were withheld. The endpoint column concerns the declared structure only. Chemical plausibility requires separate assessment.
 
@@ -98,3 +98,6 @@ One session per question, run in order with separate databases. The model saw sh
 | [90](90/README.md) | Photosensitized oxidation of cis-polyisoprene | Answered | 4 | declared target matched | 0 |
 | [91](91/README.md) | Photosensitized oxidation of polybutadiene | Answered | 4 | declared target matched | 0 |
 | [92](92/README.md) | Photosensitized crosslinking of poly(vinyl cinnamate) | Answered | 5 | declared target matched | 0 |
+| [93](93/README.md) | Polyethylene crosslinking and hydrogen evolution | Answered | 4 | declared target matched | 0 |
+| [94](94/README.md) | Backbone scission of aqueous poly(ethylene oxide) | Answered | 9 | declared target matched | 0 |
+| [95](95/README.md) | Electron-beam degradation of PTFE | Answered | 2 | declared target matched | 0 |

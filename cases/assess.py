@@ -94,6 +94,9 @@ def summary(results, config):
         return sum(all(r[k] == v for k,v in filters.items()) for r in group)
     def total(key):
         return sum(r[key] for r in results)
+    def events(key, unit):
+        n = total(key)
+        return f"{n} {unit}" + ('' if n == 1 else 's')
     snapshot = config['snapshot']
     name, directory = {
         'deepseek-flash': ('DeepSeek Flash low', 'deepseek-flash-low'),
@@ -130,7 +133,7 @@ def summary(results, config):
         blocks.append(f'| {label} | {total(k)} |')
     blocks += [f"| Sessions receiving a new computed record before a subsequent model request | {sum(bool(r['returned_new']) for r in results)} |",'',
                'Exposure counts measure what was provided. A returned record may or may not have influenced the answer. Independent solver checks are excluded.', '',
-               '## Work performed', '', f"{total('steps')} retained events ({total('chemical_steps')} chemical steps, {total('absorptions')} absorptions, {total('crossings')} intersystem crossings, {total('relaxations')} relaxation{'s' if total('relaxations') != 1 else ''}, {total('radiation_excitations')} radiation excitations, {total('ionizations')} ionizations and {total('electron_captures')} electron captures), {total('withdrawals')} withdrawals and {total('rejected_step_checks')} rejected step checks. The provider recorded {total('tokens_input'):,} input tokens ({total('tokens_cached'):,} cached) and {total('tokens_output'):,} output tokens.", '',
+               '## Work performed', '', f"{total('steps')} retained events ({total('chemical_steps')} chemical steps, {events('absorptions', 'absorption')}, {events('crossings', 'intersystem crossing')}, {events('relaxations', 'relaxation')}, {events('radiation_excitations', 'radiation excitation')}, {events('ionizations', 'ionization')} and {events('electron_captures', 'electron capture')}), {total('withdrawals')} withdrawals and {total('rejected_step_checks')} rejected step checks. The provider recorded {total('tokens_input'):,} input tokens ({total('tokens_cached'):,} cached) and {total('tokens_output'):,} output tokens.", '',
                f'Recompute these tables from the repository root with `python cases/assess.py cases/{directory}/first-pass`.']
     return '\n'.join(blocks)+'\n'
 

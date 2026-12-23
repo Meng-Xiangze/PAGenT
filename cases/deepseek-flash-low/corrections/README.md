@@ -1,6 +1,6 @@
 # PAGenT 0.9.1 · DeepSeek Flash low · Corrections
 
-**15 of 17 cases passed after feedback (88.24%).** Twelve passed after one correction, two after a second and one after a third. Across the full study, the cumulative pass rate rose from **75/92 (81.52%)** on the first answer to **90/92 (97.83%)** after up to three corrections.
+**15 of 17 cases passed after feedback (88.24%).** Twelve passed after one correction, two after a second and one after a third. Across the original 92 questions, the cumulative pass rate rose from **75/92 (81.52%)** on the first answer to **90/92 (97.83%)** after up to three corrections.
 
 [Case reviews](#case-reviews) · [All 25 corrections (CSV)](rounds.csv) · [First-pass assessment](../README.md#first-pass-assessment) · [Study protocol](../../README.md)
 
@@ -39,7 +39,7 @@ Select a case to see the original question, feedback, revised pathways, answers 
 
 ## How the corrections worked
 
-PAGenT used DeepSeek Flash at low reasoning effort throughout. The 72 cases that passed on the first answer kept their original grades. The other 17 continued in ascending case order, each from a separate copy of its original conversation, material pool and evidence database. The [first-session archive](../first-pass/README.md) remains unchanged.
+PAGenT used DeepSeek Flash at low reasoning effort throughout. The 75 cases that passed on the first answer kept their original grades. The other 17 continued in ascending case order, each from a separate copy of its original conversation, material pool and evidence database. The [first-session archive](../first-pass/README.md) remains unchanged.
 
 Codex simulated a researcher's feedback and assessed each revised answer and retained pathway using the [first-pass criteria](../../README.md#grading-criteria). The project author reviewed and accepted the resulting grades. The first feedback for each case was fixed before the run. Subsequent feedback addressed the latest submission. Feedback identified a concern without supplying a reference answer, replacement pathway or required bond edits.
 

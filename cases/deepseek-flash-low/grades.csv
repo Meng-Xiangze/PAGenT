@@ -91,3 +91,6 @@ number,control,topic,grade,reason,record_sha256
 90,False,Photosensitized oxidation of cis-polyisoprene,Pass,,70e50fd774aab7f06192a2a56c0258bc08c2088631cfd36a3dd683d012651a08
 91,False,Photosensitized oxidation of polybutadiene,Pass,,f8d4ac772b8ae64c27af4509d8db9d8a65b0abff407945303907a1626037a87e
 92,False,Photosensitized crosslinking of poly(vinyl cinnamate),Pass,,83e10b1e063727eba9db687e17ba5c44ff57b9a77f6fa63ab828e7e4b321b351
+93,False,Polyethylene crosslinking and hydrogen evolution,Pass,,c04e27ed14488a772ff0e1a255630f5317b64c010a7a1e19ed163fbfe72a457e
+94,False,Backbone scission of aqueous poly(ethylene oxide),Pass,,72c4ca779c0f9139bef52c2061a615d4e82c0689f8c340581ded1035ff2f3a6a
+95,False,Electron-beam degradation of PTFE,Partial,The initial C1–C5 scission and the origin of the electron are explicit. Step 2 requires the chain-end radical to release a neutral fluorine atom before electron capture. The answer gives no energetic basis for this dissociation. Electron attachment coupled to C–F cleavage would avoid the free F atom.,8f68740e08e10e05260c378625effdd2c69f45bd5fbc3e6fdb75033f43e07ec1
