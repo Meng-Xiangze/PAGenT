@@ -36,7 +36,7 @@ def decisions(record):
             if requested is not None and requested != r["direction"]:
                 raise ValueError(f"Requested and checked directions differ at {c['id']}")
             checked[c["id"]] = r["direction"]
-            if args["rule_id"].startswith("photo."):
+            if args["rule_id"].startswith(("photo.", "radiation.")):
                 yield "Electronic event proposed"
                 continue
             source = "Explicit" if requested is not None else "Inferred"
@@ -91,7 +91,9 @@ def trace(root, case, manifest):
                 result = state["journal"][call["id"]]["result"]
                 if result.get("photo"):
                     print("   ", json.dumps(result["photo"], ensure_ascii=False))
-                if result.get("direction") and not result["rule_id"].startswith("photo."):
+                if result.get("electron"):
+                    print("   ", json.dumps(result["electron"], ensure_ascii=False))
+                if result.get("direction") and not result["rule_id"].startswith(("photo.", "radiation.")):
                     requested = json.loads(call["arguments"]).get("direction", "omitted")
                     print("   ", "requested", requested, "→ checked", result["direction"])
                 for fact in result.get("step_facts", ()):
@@ -118,7 +120,7 @@ def geometry(root):
             if c["name"] != "check_steps" or c["receipt"].get("status") != "waiting_for_commit":
                 continue
             result = state["journal"][c["id"]]["result"]
-            if result["rule_id"].startswith("photo."):
+            if result["rule_id"].startswith(("photo.", "radiation.")):
                 continue
             facts = result["step_facts"]
             if any("sampled heavy-atom min/median" in line for line in facts):

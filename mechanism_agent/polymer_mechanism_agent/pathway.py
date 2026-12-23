@@ -180,7 +180,7 @@ def _trace(state, witnesses, check):
     if not needed:
         return {}
     contributing, photons, broken = [], [], {}
-    linked_origins, unlinked = set(), []
+    linked_origins, unlinked = set(), {}
     for op in reversed(state['exploration_log']):
         if op['kind'] != 'step':
             continue
@@ -191,7 +191,7 @@ def _trace(state, witnesses, check):
             if step in linked_origins or (photo and photo['before'] and photo['before']['origin'] in linked_origins):
                 contributing.append(step)
             elif op['rule_id'] == optical.EXCITE:
-                unlinked.append(step)
+                unlinked[step] = None
             elif op['rule_id'] == optical.ABSORB:
                 photons.append(step)
             continue
@@ -207,8 +207,13 @@ def _trace(state, witnesses, check):
                 linked_origins.add(photo['before']['origin'])
                 needed.update(optical.host(n) for n in photo['before']['sites'])
         elif op.get('electron'):
-            unlinked.append(step)
+            unlinked[step] = op['electron'].get('source')
     linked = set(contributing)
+    # An electron can leave the product branch and be scavenged elsewhere.
+    # Its destination belongs to the balance, not the product's causal ancestry.
+    sinks = [step for step in reversed(unlinked) if unlinked[step] in linked]
+    for step in sinks:
+        del unlinked[step]
     unused, claimed = [], {}
     for row, pattern, choices, label in cuts:
         used = claimed.setdefault(pattern, set())
@@ -222,7 +227,8 @@ def _trace(state, witnesses, check):
         if row['step'] not in linked:
             unused.append(row['index'])
     return dict(product_steps=contributing[::-1], unlinked_cleavages=unused, unlinked_photon_steps=photons[::-1],
-                **({'unlinked_radiation_steps': unlinked[::-1]} if unlinked else {}))
+                **({'electron_sink_steps': sinks} if sinks else {}),
+                **({'unlinked_radiation_steps': list(reversed(unlinked))} if unlinked else {}))
 
 
 def confirm(state, reference, refinement=None):

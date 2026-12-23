@@ -50,11 +50,11 @@ TEXT={
 'radiation':(
  '电离辐射通过能量沉积引发。不要把辐照当作普通光照或直接把初生产物放入建池。用 check_steps 和 commit_step 分开记录每个事件。'
  'radiation.excite 需 a,b 和 transition（单键 sigma_sigma 或 n_sigma，多重键 pi_pi 或 n_pi，复合物 ct），不消耗光子。后续化学基元须使用激发位点。photo.isc 和 photo.relax 沿用原位点。'
- 'radiation.ionize 放出一个电子，radiation.capture 消耗一个电子。只给 a 表示局域单电子变化。给 a,b 表示键级降低一，a 承担电荷变化（电离 +1，俘获 −1），b 获得未配对电子。单键对应解离性通道。电子优先来自已记录电离，只有明确电子束可从外界输入。用实际编号。'
+ 'radiation.ionize 放出一个电子，radiation.capture 消耗一个电子。只给 a 表示局域单电子变化。给 a,b 表示键级降低一，a 承担电荷变化（电离 +1，俘获 −1），b 获得未配对电子。单键对应解离性通道。电子优先来自已记录电离，只有明确电子束可从外界输入。成键两端使用编号或 H@n 指定隐式氢。'
  'polar_3center_relay 的离去端也允许电荷被中和的自由基离子，原单电子留在该端。追踪剩余电子及对离子，说明水合或陷获假设。后续反应使用普通基元。不推断剂量、产额和速率。',
  'Ionizing radiation deposits energy. Start from actual materials, without preloading radiolysis products. Use check_steps and commit_step for each event. '
  'radiation.excite uses a,b plus transition (single: sigma_sigma or n_sigma, multiple: pi_pi or n_pi, complex: ct), without an optical photon. The primary primitive must use those sites. photo.isc and photo.relax retain the same ordered sites. '
- 'radiation.ionize emits one electron. radiation.capture consumes one. Use numbered a alone for a localized occupancy change, or bonded a,b to lower bond order by one, changing charge on a (+1 ionization, −1 capture) and leaving a radical on b. Single bonds represent dissociative channels. Emitted electrons are used first. Only an explicit electron beam admits an incoming electron. '
+ 'radiation.ionize emits one electron. radiation.capture consumes one. Use numbered a alone for a localized occupancy change, or bonded a,b to lower bond order by one, changing charge on a (+1 ionization, −1 capture) and leaving a radical on b. Single bonds represent dissociative channels. Use H@n for a counted hydrogen on atom n in either bond role. Emitted electrons are used first. Only an explicit electron beam admits an incoming electron. '
  'In polar_3center_relay the leaving site may also be a radical ion if neutralized, keeping its unpaired electron. Account for remaining electrons and counterions. State hydration or trapping assumptions. Use ordinary primitives for subsequent chemistry. Dose, yields and kinetics are not calculated.'),
 'photophysics':(
  '光照机理必须有独立吸光步骤。光使分子或复合物进入非平衡电子态，吸光瞬间核位置、σ 连接不变。反应名称不能代替激发步骤。每一步都用 check_steps 后 commit_step。'

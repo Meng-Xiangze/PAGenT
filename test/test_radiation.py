@@ -139,3 +139,19 @@ class Radiation(unittest.TestCase):
                         exchange('capture', 1, 'H@1')])
         self.assertEqual([t['status'] for t in self.receipts[-3:]], ['rejected']*3)
         self.assertEqual(pathway.record(s)['radiation']['remaining_electrons'], 1)
+
+    def test_electron_sink_is_separate_from_product_ancestry(self):
+        s = self.trial([start('C=C.CCl', formed=['[C+]-[C]']),
+                        exchange('ionize', 1, 2), DECIDE, exchange('capture', 4, 3), DECIDE, CONFIRM])
+        self.assertTrue(pathway.confirmed(s), self.receipts[-1])
+        check = pathway.last_check(s)
+        self.assertEqual(check['product_steps'], [1])
+        self.assertEqual(check['electron_sink_steps'], [2])
+        self.assertEqual(check['radiation']['remaining_electrons'], 0)
+
+    def test_unrelated_electron_pair_or_beam_capture_cannot_justify_a_product(self):
+        for ops, steps in [([exchange('ionize', 1), DECIDE], [1, 2]), ([], [1])]:
+            s = self.trial([start('O.CCl.BrBr', free=['[Br]']), *ops, exchange('capture', 3, 2),
+                            DECIDE, split(4, 5), DECIDE, CONFIRM], 'Electron beam')
+            self.assertFalse(pathway.confirmed(s))
+            self.assertEqual(self.receipts[-1]['unlinked_radiation_steps'], steps)
