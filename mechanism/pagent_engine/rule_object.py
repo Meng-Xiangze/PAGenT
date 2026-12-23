@@ -357,6 +357,11 @@ def _execute_concrete(rule, mols, roles, states):
             sign = -1  # the attacking atom has an empty valence orbital; the pair comes from the bond to the leaving atom
         else:
             return fail('role %s has neither an electron pair nor an empty valence orbital' % att)
+        # A pair can move off a radical ion without moving its odd electron.
+        # The departing site is neutralized and the radical remains there.
+        _, leaving = _atom_by_map(mols, roles[lea])
+        if leaving is not None and leaving.GetFormalCharge() == sign and leaving.GetNumRadicalElectrons() == 1:
+            rule['atom_roles'][lea]['radicals'] = 1
         edits['charges'] = [{'role': att, 'shift': sign}, {'role': lea, 'shift': -sign}]
     elif kind == 'electron_transfer':
         d, a = roles['donor'], roles['acceptor']

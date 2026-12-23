@@ -152,7 +152,8 @@ def prototype(step, keep=None):
         raise ValueError('keep must name participating heavy atoms')
     (before, after), caps = project(sides, retained, step['after']['max_assigned_atom_number'])
     model = dict(rule_id=step['rule_id'], before=dict(molecules=before), after=dict(molecules=after),
-                 absorbed_photons=step.get('absorbed_photons'), photo=step.get('photo'))
+                 absorbed_photons=step.get('absorbed_photons'), photo=step.get('photo'),
+                 **({'electron': step['electron']} if step.get('electron') else {}))
     return model, caps, sorted(retained)
 
 

@@ -63,6 +63,20 @@ At setup the engine reads [illumination](../mechanism_agent/polymer_mechanism_ag
 
 The supported light-driven protocol requires a separate absorption before isolated initiating homolysis. Direct hydrocarbon σ→σ* excitation requires explicit [vacuum UV](https://goldbook.iupac.org/terms/view/UT07492) in the source question. This conservative domain choice does not define a universal wavelength threshold. Intensity alone does not specify photon energy. The engine cannot establish spectral overlap, quantum yield, lifetimes or state ordering. Ground-state DFT cannot verify the excited-state path.
 
+### Ionizing radiation
+
+An explicit ionizing source enables three events in the same proposal and commitment loop. An irradiation verb alone does not establish that a source is ionizing. For a specified beam, the beam does not also count as UV illumination. A separate optical source can be stated.
+
+| Event | Local representation | Electron balance |
+| --- | --- | --- |
+| `radiation.excite` | Prepare an addressed orbital state. Its first chemical use must involve those sites. | No emitted electron or optical photon. |
+| `radiation.ionize` | Raise the charge of site a by one. | One electron leaves the molecular graph. |
+| `radiation.capture` | Lower the charge of site a by one. | Consume a recorded electron. Only an explicit electron beam can supply a net incident electron. |
+
+For electron exchange, one numbered site changes its occupancy. If a second bonded site b is specified, a–b loses one bond order and b carries the remaining unpaired electron. A single bond describes a dissociative channel without postulating a bound intermediate. Local valence constraints still apply. A polar relay can neutralize a departing radical ion while retaining its unpaired electron.
+
+The [electron ledger](../mechanism/pagent_engine/radiation.py) is reconstructed from retained steps. Emissions are debited in order for accounting. The order does not identify physical trajectories. Ionic charge minus the number of outstanding electrons changes by minus one per incoming beam electron. Withdrawal restores the corresponding balance. Product tracing follows the molecular edits and debited electrons. A residual electron can remain in the irradiation environment. Hydration, trapping, local orbital assignments and excitation energies are hypotheses. The model does not simulate tracks, transport, dose, yields or competing channel rates. Fixed-electron DFT path jobs exclude these exchanges.
+
 ## Material identity and causality
 
 ```mermaid

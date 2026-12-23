@@ -212,6 +212,35 @@ def written_pool_inputs(name, smiles, reserved_maps=(), oxygen_term=None, separa
             'ports': ports}
 
 
+_IONIZING = re.compile(
+    r'(?P<beam>\belectron[- ]?beams?\b|\be[- ]beam\b|\belectron irradiation\b|电子束|电子辐照)|'
+    r'\b(?:gamma(?:[- ]rays?|(?=[- ](?:irradiat|radiation)))|X[- ]rays?|radiolysis|'
+    r'ioni[sz]ing radiation|radiolytic|high[- ]energy (?:radiation|irradiation)|'
+    r'(?:proton|heavy[- ]ion|neutron|alpha)[- ](?:beam|irradiation|particles?))\b|'
+    r'γ[- ]?(?:rays?|irradiat\w*|radiation|射线|辐照|辐射)|伽马|X[- ]?射线|电离辐射|高能辐射|辐解|离子束', re.I)
+
+
+def exposure(text):
+    """In a beam experiment, irradiation alone does not imply optical illumination."""
+    normalized = re.sub('[‐‑–−]', '-', text)
+    matches = list(_IONIZING.finditer(normalized))
+    if not matches:
+        return illumination(text)
+    # Still allow an independently named optical source in a mixed experiment.
+    explicit = re.search(r'\b(?:UV|ultraviolet|visible light|sunlight|VUV)\b|紫外|可见光|日光', text, re.I)
+    light = illumination(text if explicit else re.sub(r'\b(?:irradiat(?:ed|ion)|photons?)\b', '', text, flags=re.I))
+    for match in matches:
+        if re.search(r'\b(?:no|without|excluding|absence of|not)\s+(?:any\s+)?$|(?:无|没有|未用|不含|非)$',
+                     normalized[:match.start()], re.I):
+            continue
+        if re.match(r'\s*(?:diffraction|spectroscop\w*|衍射|光谱)', normalized[match.end():], re.I):
+            continue
+        light['radiation'] = 'electron_beam' if match['beam'] else 'ionizing'
+        if match['beam']:
+            break
+    return light
+
+
 def illumination(text):
     """Use the original exposure statement. A size in nm alone is not a wavelength."""
     dark = re.search(
@@ -297,7 +326,7 @@ def task_condition_receipt(s):
     """Return the recorded light, medium and oxygen conditions."""
     stored = s.get('model_conditions') or {}
     receipt = {'light': illumination_label(stored).lower()}
-    for key in ('shortwave_source', 'medium', 'oxygen_term'):
+    for key in ('shortwave_source', 'medium', 'oxygen_term', 'radiation'):
         if key in stored:
             receipt[key] = stored[key]
     return receipt
@@ -845,7 +874,7 @@ def define_structure(s, a):
         s['model_conditions'] = {}
     apply_task_conditions(s, patch)
     if not re_establishing:
-        s['model_conditions'].update(illumination(s.get('last_user_text') or ''))
+        s['model_conditions'].update(exposure(s.get('last_user_text') or ''))
     if recipe:
         s['material_sample'] = sample
     elif replacing:

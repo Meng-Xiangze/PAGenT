@@ -59,8 +59,11 @@ def diagram(steps, state=None):
         # The interactive reader uses the same atom numbers without reinterpreting SMILES.
         body.append(f'<g data-event="{step["step"]}" data-unpaired="{escape(json.dumps(sites))}">')
         body.append(f'<path d="M520 {centre}h60m-10 -6l10 6 -10 6" fill="none" stroke="#202020" stroke-width="2"/>')
+        if step.get('electron'):
+            sign = 'out' if step['electron']['delta'] == 1 else 'in'
+            body.append(f'<text x="550" y="{centre-14}" font-size="18" text-anchor="middle">e⁻ {sign}</text>')
         if photo and photo['event'] != 'reaction':
-            symbol = {'photo.absorb': 'hν', 'photo.isc': 'ISC', 'photo.relax': 'relax'}[photo['event']]
+            symbol = {'photo.absorb': 'hν', 'radiation.excite': 'rad.', 'photo.isc': 'ISC', 'photo.relax': 'relax'}[photo['event']]
             body.append(f'<text x="550" y="{centre-14}" font-size="18" text-anchor="middle">{symbol}</text>')
         for side, left in (('before',16),('after',596)):
             terms = view.get(side+'_terms') or [None]*len(view[side])

@@ -187,8 +187,8 @@ def define_structure_schema():
         required=('name', 'assumptions', 'endpoint', 'repeat_units'), extra=OPEN_SITES)
 
 
-def check_steps_schema():
-    return _schema('check_steps', (
+def check_steps_schema(ionizing=False):
+    tool = _schema('check_steps', (
         'Execute one elementary step on the current numbered pool. No automatic search, ranking or acceptance. '
         'The engine checks atom roles, connectivity, atom and charge balance, electronic state and recorded light limits. '
         'For light use photo.absorb (a,b plus transition), photo.isc or photo.relax (same a,b). '
@@ -212,6 +212,12 @@ def check_steps_schema():
                                                           {'type': 'string', 'pattern': '^H@[0-9]+$'}]},
                        'description': 'Each role name of that rule mapped to one current pool atom number, or "H@n" for one hydrogen on atom n.'}},
         required=('rule_id', 'atom_roles'))
+
+    if ionizing:
+        fields = tool['function']['parameters']['properties']
+        fields['rule_id']['description'] += ' Ionizing source: radiation.excite, radiation.ionize, radiation.capture.'
+        fields['transition']['description'] = 'Required only for radiation.excite or photo.absorb.'
+    return tool
 
 
 REARRANGEMENT = {
@@ -404,7 +410,8 @@ def model_tool_definitions(s, shared, *, validate=False):
     if not setting_up(s):
         # An archived explicit segment still has to pass the engine's alignment checks.
         pool = None if validate else s.get('material_pool')
-        tools.extend([expand_chain_schema(pool), supplement_pool_schema(), check_steps_schema(),
+        tools.extend([expand_chain_schema(pool), supplement_pool_schema(),
+                      check_steps_schema((s.get('model_conditions') or {}).get('radiation')),
                       commit_step_schema(), withdraw_steps_schema(), confirm_path_schema()])
     if s.get('evidence') and s.get('turn_origin') != 'drawing':
         from .evidence import tool

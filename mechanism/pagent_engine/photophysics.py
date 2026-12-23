@@ -10,7 +10,9 @@ from .material_pool import _is_neutral_o2
 ABSORB = 'photo.absorb'
 ISC = 'photo.isc'
 RELAX = 'photo.relax'
-EVENTS = (ABSORB, ISC, RELAX)
+EXCITE = 'radiation.excite'
+OPEN = (ABSORB, EXCITE)
+EVENTS = (*OPEN, ISC, RELAX)
 LABELS = {'n_pi': 'n→π*', 'pi_pi': 'π→π*', 'n_sigma': 'n→σ*', 'sigma_sigma': 'σ→σ*',
           'ct': 'CT'}
 
@@ -88,10 +90,10 @@ def event(index, rule, roles, mode, active, step, vuv=False):
     if set(roles) != {'a', 'b'}:
         raise Invalid('optical_site', 'Electronic events specify exactly two sites a and b.')
     sites = [roles['a'], roles['b']]
-    if rule == ABSORB:
+    if rule in OPEN:
         if active:
             raise Invalid('excitation_active', 'An electronic excitation is already active.', 'rule_id')
-        after = _absorb(index, sites, mode, step, vuv)
+        after = _absorb(index, sites, mode, step, vuv or rule == EXCITE)
     else:
         if not active or sites != active['sites']:
             raise Invalid('optical_site', 'The event must address the active sites in their original order.')
@@ -106,7 +108,7 @@ def event(index, rule, roles, mode, active, step, vuv=False):
     if not state['transition'].endswith('_pi') or rule == ISC:
         return record, [], []
     order = _order(index[sites[0]][0], *sites)
-    opening = rule == ABSORB
+    opening = rule in OPEN
     if not opening and any(index[n][1]['unpaired_electrons'] != 1 for n in sites):
         raise Invalid('optical_site', 'The open Lewis pair is no longer present.')
     bonds = [dict(atoms=sites, order=order + (-1 if opening else 1))]

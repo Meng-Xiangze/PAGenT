@@ -674,6 +674,7 @@ def execute(root,s,name,a,call_id,*,batch=None):
    s.setdefault('exploration_log',[]).append({'kind':'step','step':step,'call_id':call_id,
        'rule_id':outcome.get('rule_id'),'atom_roles':outcome.get('atom_roles'),'direction':outcome['direction'],
        'reason':a['reason'],
+       **({'electron':outcome['electron']} if 'electron' in outcome else {}),
        **({'photo':outcome['photo']} if 'photo' in outcome else {}),
        **({'absorbed_photons':outcome['absorbed_photons']} if outcome.get('absorbed_photons') else {}),
        **({'electron_rearrangement':outcome['electron_rearrangement']['requested']} if outcome.get('electron_rearrangement') else {}),
@@ -822,6 +823,10 @@ def provider_messages(s):
  from .pool_step import rules_for_verification
  cards='' if setup else prompt_rule_cards(language,rules_for_verification(s))
  rules=('\n\n'+instruction('rules_for_proposal',language)+'\n'+cards) if cards else ''
+ from .structure_definition import exposure
+ conditions=exposure(s.get('last_user_text') or '') if setup else s.get('model_conditions') or {}
+ if conditions.get('radiation') and s.get('turn_origin')!='drawing':
+  rules='\n\n'+instruction('radiation',language)+rules
  if not setup and (s.get('model_conditions') or {}).get('max_photons',0)!=0:
   rules='\n\n'+instruction('photophysics',language)+rules
  if s.get('rule_intake'):

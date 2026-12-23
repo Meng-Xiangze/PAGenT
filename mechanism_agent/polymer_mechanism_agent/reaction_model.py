@@ -106,6 +106,8 @@ def _double_bonds(molecules, bonds, index):
 
 def model(step, *, atom_order=None):
     """Canonicalize the joint graph, retaining each side's charge, radicals and parity."""
+    if step.get('electron'):
+        raise ValueError('A free-electron exchange is outside the fixed-electron DFT path model.')
     if step.get('photo') or step.get('absorbed_photons'):
         raise ValueError('A ground-state path cannot model photon absorption or excited-state dynamics')
     elements, left, lstate, lframes = _side(step['before'])

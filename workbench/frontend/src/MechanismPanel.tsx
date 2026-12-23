@@ -119,7 +119,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
  const start=task?.research_sources?.start;
  const species=start?.species?.filter((s:any)=>s.smiles)??[];
  const steps:PanelStep[]=task?.mechanism_steps??[];
- const {operations,light,checks=[],confirmed,endpoint,endpoint_verified,endpoint_quotes={},open_question,assumptions=[],refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
+ const {operations,light,radiation,checks=[],confirmed,endpoint,endpoint_verified,endpoint_quotes={},open_question,assumptions=[],refinement,sample,unresolved=[],limited=[],missing=[],across_units=[],repeat_units=[]}=task?.research_sources??{};
  const status=confirmed
   ? endpoint_verified===true
     ? sample?(zh?'终点在该样本内成立':'Target verified in this sample'):(zh?'声明的终点已核对':'Declared endpoint verified')
@@ -182,6 +182,9 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
     <div>{zh?`探索中撤回 ${operations.withdrawals} 次 · 反应核验拒绝 ${operations.rejected_step_checks} 次`
              :`${operations.withdrawals} withdrawals · ${operations.rejected_step_checks} rejected step checks`}</div>
    </div>}
+   {radiation&&<p className="rd-caption">{zh
+     ?`电离辐射 · 束流输入 ${radiation.incoming_electrons} 个电子，剩余 ${radiation.remaining_electrons} 个游离电子。未计算剂量和产额。`
+     :`Ionizing radiation · ${radiation.incoming_electrons} incoming and ${radiation.remaining_electrons} unbound electrons. Dose and yields were not calculated.`}</p>}
    {light&&<p className="rd-caption">{zh
      ?`记录吸光 ${light.recorded} 个光子${light.cap==null?'':'，上限 '+light.cap}。实际吸光与电子态演化未经验证。`
      :`Recorded photon count ${light.recorded}${light.cap==null?'':' of at most '+light.cap}. Absorption and electronic evolution are unverified.`}</p>}
@@ -221,7 +224,7 @@ export default function MechanismPanel({task,lang}:{task:any;lang:Language}){
      ...(shown?.reactantTerms??[]).filter(Boolean).map(t=>(zh?'反应物 ':'Reactant ')+o2TermLabel(t)),
      ...(shown?.productTerms??[]).filter(Boolean).map(t=>(zh?'产物 ':'Product ')+o2TermLabel(t))
     ]:[];
-    const symbol=event&&({'photo.absorb':'hν','photo.isc':'ISC','photo.relax':zh?'退激':'relax'} as Record<string,string>)[event];
+    const symbol=event&&({'photo.absorb':'hν','radiation.excite':zh?'辐射':'rad.','photo.isc':'ISC','photo.relax':zh?'退激':'relax'} as Record<string,string>)[event];
     return <li key={step.callId} className="mechanism-panel-step" data-step={step.n}>
      <h3><span>{zh?`第 ${step.n} 步`:`Step ${step.n}`}</span>{step.title&&<em dir="auto">{step.title}</em>}{terms.length>0&&<em>{terms.join(' · ')}</em>}</h3>
      {scheme?<div className="mechanism-panel-reaction mechanism-panel-scheme"><button type="button" className="mechanism-panel-scheme-button" aria-label={zh?`放大第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Enlarge step ${step.n}: reactants → transition state → products`} onClick={()=>setSchemeView(scheme)}><img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(scheme)} alt={zh?`第 ${step.n} 步：反应物 → 成断键示意 → 产物`:`Step ${step.n}: reactants → transition state → products`} loading="lazy" decoding="async"/></button></div>:shown?<div className="mechanism-panel-reaction">

@@ -14,7 +14,7 @@ from collections import Counter
 
 from rdkit import Chem
 
-from pagent_engine import photophysics as optical
+from pagent_engine import photophysics as optical, radiation
 from pagent_engine.material_pool import pool_on, pool_to_store
 from . import step_facts
 
@@ -463,7 +463,7 @@ def check_written_step(session, proposal):
     else:
         rule_id = rule_id.strip()
         rule = find_rule(rule_id) or _added_rule(session, rule_id)
-        if not rule and rule_id not in optical.EVENTS:
+        if not rule and rule_id not in optical.EVENTS + radiation.EVENTS:
             problems.append(_problem(
                 'unknown_rule', 'rule_id', rule_id,
                 'a rule_id in the rule library',
@@ -525,11 +525,16 @@ def check_written_step(session, proposal):
     if 'absorbed_photons' in proposal or (rule and (rule.get('structural_edits') or {}).get('photons')):
         return reject([_problem('photon_on_rule', 'rule_id', rule_id, optical.ABSORB,
                                 'Only a separate vertical absorption takes in photons.')])
-    if 'transition' in proposal and rule_id != optical.ABSORB:
+    if 'transition' in proposal and rule_id not in optical.OPEN:
         return reject([_problem('unexpected_transition', 'transition', proposal['transition'], None,
-                                'Only absorption chooses a transition.')])
+                                'Only excitation chooses a transition.')])
     photo = None
-    if rule_id in optical.EVENTS:
+    electron = None
+    source = (session.get('model_conditions') or {}).get('radiation')
+    if rule_id in optical.EVENTS + radiation.EVENTS:
+        if (rule_id == optical.EXCITE or rule_id in radiation.EVENTS) and not source:
+            return reject([_problem('radiation_required', 'rule_id', rule_id, None,
+                                    'No ionizing source was specified.')])
         if rearrange or proposal.get('direction') == 'reverse':
             return reject([_problem('optical_edit', 'rule_id', rule_id, None,
                                     'Electronic events have fixed edits and no reverse direction.')])
@@ -540,26 +545,37 @@ def check_written_step(session, proposal):
                                     photon_count(session) + 1, limit,
                                     'No further absorption is available under the declared conditions.')])
         try:
-            photo, bonds, atoms = optical.event(index, rule_id, roles, proposal.get('transition'),
-                                               active, step_n, bool(conditions.get('shortwave_source')))
+            if rule_id in radiation.EVENTS:
+                if active:
+                    raise optical.Invalid('excitation_active', 'Resolve the active excitation first.')
+                electron, bonds, atoms = radiation.exchange(index, rule_id, roles, source, session['exploration_log'])
+            else:
+                photo, bonds, atoms = optical.event(index, rule_id, roles, proposal.get('transition'),
+                                                   active, step_n, bool(conditions.get('shortwave_source')))
         except optical.Invalid as exc:
             return reject([_problem(exc.code, exc.field, proposal.get(exc.field), None, str(exc))])
         trial = pool.copy()
         ids = [index[optical.host(n)][0]['mol_id'] for n in roles.values()]
-        if bonds:
-            applied, after, replaced = trial.apply_reaction(bonds, atoms, vertical=True)
+        if bonds or atoms:
+            applied, after, replaced = trial.apply_reaction(bonds, atoms, vertical=not electron)
             if applied:
                 return reject(applied)
             invalid = _product_problems(pool, trial, replaced)
-            if invalid or _inventory(pool) != _inventory(trial):
+            elements, charge, hydrogen = _inventory(pool)
+            expected = charge + (electron['delta'] if electron else 0)
+            if invalid or (elements, expected, hydrogen) != _inventory(trial):
                 return reject(invalid or [_problem('atom_conservation', 'rule_id', rule_id, None,
-                                                   'Excitation must conserve matter and charge.')])
+                                                   'Matter and total charge including the electron must be conserved.')])
             produced = [m['mol_id'] for m in replaced['new_molecules']]
         else:
             after, replaced, produced = view, {}, ids
-        return _accepted(trial, _touched_side(view, ids), _touched_side(after, produced), after, replaced,
-                         step_n, rule_id, roles, 'forward', photo,
-                         ['Electronic event. Sigma connectivity is unchanged. No nuclear TS.'])
+        facts = (['Electron exchange. Localized charge and spin bookkeeping only.'] if electron else
+                 ['Electronic event. Sigma connectivity is unchanged. No nuclear TS.'])
+        accepted = _accepted(trial, _touched_side(view, ids), _touched_side(after, produced), after, replaced,
+                             step_n, rule_id, roles, 'forward', photo, facts)
+        if electron:
+            accepted['electron'] = electron
+        return accepted
 
     participating, seen = [], set()
     for number in roles.values():
@@ -598,6 +614,11 @@ def check_written_step(session, proposal):
             and (session.get('model_conditions') or {}).get('max_photons', 0) != 0 and not photon_count(session)):
         return reject([_problem('excitation_required', 'rule_id', rule_id, optical.ABSORB,
                                 'An isolated initial homolysis cannot serve as the absorption in a light-driven path.')])
+
+    if (source and rule_id == 'primitive.homolysis_recombination' and result['direction'] == 'forward'
+            and not any(op['kind'] == 'step' for op in session['exploration_log'])):
+        return reject([_problem('radiation_required', 'rule_id', rule_id, None,
+                                'Initial homolysis alone does not account for energy deposition.')])
 
     before_mols = [Chem.Mol(m) for m in mols]
     _o2_diradicals(before_mols)
