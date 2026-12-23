@@ -1,6 +1,8 @@
-# PAGenT 0.9.1 · DeepSeek Flash low
+# PAGenT 0.9.1 · DeepSeek-V4.1-Flash-1214 low
 
 [89 first answers](first-pass/README.md) · [Grades](grades.csv) · [Corrections](corrections/README.md) · [Agent activity](results.md) · [Metrics](metrics.csv) · [Manifest](first-pass/manifest.json) · [Model comparison](../../README.md#first-session-study)
+
+Model snapshot: **DeepSeek-V4.1-Flash-1214** (official API identifier `deepseek-flash`, thinking enabled, low reasoning effort). The first-session manifest records execution on 21 December 2026, 13:08:50–14:57:02 UTC. DeepSeek deployed the 1214 snapshot to the API on 14 December 2026 ([official release](https://api-docs.deepseek.com/news/news261214/); [API model/version mapping](https://api-docs.deepseek.com/quick_start/pricing/)). The archived API identifier and original run records remain unchanged.
 
 ## First-pass assessment
 
