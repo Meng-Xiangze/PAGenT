@@ -56,11 +56,13 @@ def observations(r, state, goal, exposure):
         reference = 'missing' if verdict['missing'] else 'unresolved' if verdict['unresolved'] else 'matched'
     setups = [e['result'].get('status', 'error') for e in state['journal'].values()
               if e['tool']=='define_structure']
-    electronic = Counter(s['rule'] for s in path['steps'] if s['rule'].startswith('photo.'))
+    electronic = Counter(s['rule'] for s in path['steps'] if s['rule'].startswith(('photo.', 'radiation.')))
     return dict(control=bool(goal.get('control')), status=r['status'],
                 chemical_steps=len(path['steps']) - electronic.total(),
                 absorptions=electronic['photo.absorb'], crossings=electronic['photo.isc'],
                 relaxations=electronic['photo.relax'],
+                radiation_excitations=electronic['radiation.excite'], ionizations=electronic['radiation.ionize'],
+                electron_captures=electronic['radiation.capture'],
                 answer=bool(r['answer']), starting_pool=bool(r['start']['pool']),
                 setup_rejected=setups.count('rejected'), setup_errors=setups.count('error'),
                 accepted_setups=setups.count('accepted'),
@@ -128,7 +130,7 @@ def summary(results, config):
         blocks.append(f'| {label} | {total(k)} |')
     blocks += [f"| Sessions receiving a new computed record before a subsequent model request | {sum(bool(r['returned_new']) for r in results)} |",'',
                'Exposure counts measure what was provided. A returned record may or may not have influenced the answer. Independent solver checks are excluded.', '',
-               '## Work performed', '', f"{total('steps')} retained events ({total('chemical_steps')} chemical steps, {total('absorptions')} absorptions, {total('crossings')} intersystem crossings and {total('relaxations')} relaxation{'s' if total('relaxations') != 1 else ''}), {total('withdrawals')} withdrawals and {total('rejected_step_checks')} rejected step checks. The provider recorded {total('tokens_input'):,} input tokens ({total('tokens_cached'):,} cached) and {total('tokens_output'):,} output tokens.", '',
+               '## Work performed', '', f"{total('steps')} retained events ({total('chemical_steps')} chemical steps, {total('absorptions')} absorptions, {total('crossings')} intersystem crossings, {total('relaxations')} relaxation{'s' if total('relaxations') != 1 else ''}, {total('radiation_excitations')} radiation excitations, {total('ionizations')} ionizations and {total('electron_captures')} electron captures), {total('withdrawals')} withdrawals and {total('rejected_step_checks')} rejected step checks. The provider recorded {total('tokens_input'):,} input tokens ({total('tokens_cached'):,} cached) and {total('tokens_output'):,} output tokens.", '',
                f'Recompute these tables from the repository root with `python cases/assess.py cases/{directory}/first-pass`.']
     return '\n'.join(blocks)+'\n'
 

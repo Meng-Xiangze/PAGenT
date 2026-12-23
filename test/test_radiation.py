@@ -110,3 +110,32 @@ class Radiation(unittest.TestCase):
         self.assertEqual([a['formal_charge'] for a in atoms],[1,0])
         self.assertEqual([a['unpaired_electrons'] for a in atoms],[0,1])
         self.assertEqual(pathway.record(s)['radiation']['remaining_electrons'],1)
+
+    def test_hydrogen_exchange_matches_written_h_in_either_role(self):
+        for event in ('ionize', 'capture'):
+            for charged_h in (False, True):
+                with self.subTest(event=event, charged_h=charged_h):
+                    def products(smiles, h):
+                        roles = (h, 1) if charged_h else (1, h)
+                        s = self.trial([start(smiles), exchange(event, *roles), DECIDE],
+                                       'Under electron-beam irradiation')
+                        self.assertEqual(self.receipts[-1]['status'], 'accepted')
+                        return sorted((a['element'], a['hydrogen'], a['formal_charge'], a['unpaired_electrons'])
+                                      for m in s['material_pool']['molecules'] for a in m['atoms'])
+                    self.assertEqual(products('CC', 'H@1'), products('C([H])C', 2))
+
+    def test_implicit_h_provenance_and_rollback(self):
+        setup = start('C', cleaved=['[C:1]-[H:2]'], free=['[H]'])
+        step = exchange('ionize', 1, 'H@1')
+        s = self.trial([setup, step, DECIDE, ('withdraw_steps', dict(k=1)),
+                        step, DECIDE, CONFIRM])
+        self.assertTrue(pathway.confirmed(s), self.receipts[-1])
+        self.assertEqual(pathway.record(s)['radiation']['remaining_electrons'], 1)
+        self.assertEqual(pathway.last_check(s)['checks'][0]['broken_bond'], [1, 2])
+
+    def test_invalid_h_does_not_consume_electrons(self):
+        s = self.trial([start('O.CC'), exchange('ionize', 1), DECIDE,
+                        exchange('capture', 2, 'H@3'), exchange('capture', 'H@2'),
+                        exchange('capture', 1, 'H@1')])
+        self.assertEqual([t['status'] for t in self.receipts[-3:]], ['rejected']*3)
+        self.assertEqual(pathway.record(s)['radiation']['remaining_electrons'], 1)

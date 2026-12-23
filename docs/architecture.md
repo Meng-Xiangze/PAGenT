@@ -75,6 +75,8 @@ An explicit ionizing source enables three events in the same proposal and commit
 
 For electron exchange, one numbered site changes its occupancy. If a second bonded site b is specified, a–b loses one bond order and b carries the remaining unpaired electron. A single bond describes a dissociative channel without postulating a bound intermediate. Local valence constraints still apply. A polar relay can neutralize a departing radical ion while retaining its unpaired electron.
 
+A bonded exchange accepts a numbered hydrogen or `H@n` in either role. When the bond breaks, the pool numbers the departing hydrogen and retains its original host for endpoint checks.
+
 The [electron ledger](../mechanism/pagent_engine/radiation.py) is reconstructed from retained steps. Emissions are debited in order for accounting. The order does not identify physical trajectories. Ionic charge minus the number of outstanding electrons changes by minus one per incoming beam electron. Withdrawal restores the corresponding balance. Product tracing follows the molecular edits and debited electrons. A residual electron can remain in the irradiation environment. Hydration, trapping, local orbital assignments and excitation energies are hypotheses. The model does not simulate tracks, transport, dose, yields or competing channel rates. Fixed-electron DFT path jobs exclude these exchanges.
 
 ## Material identity and causality

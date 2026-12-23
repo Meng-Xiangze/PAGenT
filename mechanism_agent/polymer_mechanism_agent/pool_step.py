@@ -544,11 +544,13 @@ def check_written_step(session, proposal):
             return reject([_problem('photon_limit' if limit else 'light_forbidden', 'photons',
                                     photon_count(session) + 1, limit,
                                     'No further absorption is available under the declared conditions.')])
+        new_atoms = []
         try:
             if rule_id in radiation.EVENTS:
                 if active:
                     raise optical.Invalid('excitation_active', 'Resolve the active excitation first.')
-                electron, bonds, atoms = radiation.exchange(index, rule_id, roles, source, session['exploration_log'])
+                electron, bonds, atoms, new_atoms = radiation.exchange(
+                    index, rule_id, roles, source, session['exploration_log'])
             else:
                 photo, bonds, atoms = optical.event(index, rule_id, roles, proposal.get('transition'),
                                                    active, step_n, bool(conditions.get('shortwave_source')))
@@ -557,11 +559,12 @@ def check_written_step(session, proposal):
         trial = pool.copy()
         ids = [index[optical.host(n)][0]['mol_id'] for n in roles.values()]
         if bonds or atoms:
-            applied, after, replaced = trial.apply_reaction(bonds, atoms, vertical=not electron)
+            applied, after, replaced = trial.apply_reaction(bonds, atoms, new_atoms=new_atoms, vertical=not electron)
             if applied:
                 return reject(applied)
             invalid = _product_problems(pool, trial, replaced)
             elements, charge, hydrogen = _inventory(pool)
+            elements['H'] += len(new_atoms)
             expected = charge + (electron['delta'] if electron else 0)
             if invalid or (elements, expected, hydrogen) != _inventory(trial):
                 return reject(invalid or [_problem('atom_conservation', 'rule_id', rule_id, None,
