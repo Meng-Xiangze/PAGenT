@@ -1,17 +1,17 @@
 # PAGenT 0.9.1 · DeepSeek Flash low · Corrections
 
-**15 of 17 cases passed after feedback (88.24%).** Twelve passed after one correction, two after a second and one after a third. Across the original 92 questions, the cumulative pass rate rose from **75/92 (81.52%)** on the first answer to **90/92 (97.83%)** after up to three corrections.
+**16 of 18 cases passed after feedback (88.89%).** Twelve passed after one correction, three after a second and one after a third. Across all 95 questions, the cumulative pass rate rose from **77/95 (81.05%)** on the first answer to **93/95 (97.89%)** after up to three corrections.
 
-[Case reviews](#case-reviews) · [All 25 corrections (CSV)](rounds.csv) · [First-pass assessment](../README.md#first-pass-assessment) · [Study protocol](../../README.md)
+[Case reviews](#case-reviews) · [All 27 corrections (CSV)](rounds.csv) · [First-pass assessment](../README.md#first-pass-assessment) · [Study protocol](../../README.md)
 
-| Stage | Cases receiving feedback | New passes | Cumulative passes among the 17 | Cumulative passes among all 92 |
+| Stage | Cases receiving feedback | New passes | Cumulative passes among the 18 | Cumulative passes among all 95 |
 | --- | ---: | ---: | ---: | ---: |
-| First answer | — | — | 0/17 | 75/92 (81.52%) |
-| Correction 1 | 17 | 12 | 12/17 (70.59%) | 87/92 (94.57%) |
-| Correction 2 | 5 | 2 | 14/17 (82.35%) | 89/92 (96.74%) |
-| Correction 3 | 3 | 1 | 15/17 (88.24%) | 90/92 (97.83%) |
+| First answer | — | — | 0/18 | 77/95 (81.05%) |
+| Correction 1 | 18 | 12 | 12/18 (66.67%) | 89/95 (93.68%) |
+| Correction 2 | 6 | 3 | 15/18 (83.33%) | 92/95 (96.84%) |
+| Correction 3 | 3 | 1 | 16/18 (88.89%) | 93/95 (97.89%) |
 
-Seven of the eight initial partial passes and eight of the nine initial failures reached a full pass. Among the 15 successful cases, the mean was **1.27 corrections** and the median was **one**. The two cases still graded Partial after three corrections are excluded from those two statistics.
+Eight of the nine initial partial passes and eight of the nine initial failures reached a full pass. Among the 16 successful cases, the mean was **1.31 corrections** and the median was **one**. The two cases still graded Partial after three corrections are excluded from those two statistics.
 
 ## Case reviews
 
@@ -36,14 +36,15 @@ Select a case to see the original question, feedback, revised pathways, answers 
 | [70 · Photo-Fries rearrangement of dry polycarbonate](70/README.md) | [Fail](../first-pass/70/README.md) | [Partial](70/README.md#correction-1) | [Pass](70/README.md#correction-2) | — |
 | [73 · Oxidation of a PE thioether by singlet oxygen](73/README.md) | [Fail](../first-pass/73/README.md) | [Fail](73/README.md#correction-1) | [Partial](73/README.md#correction-2) | [Partial](73/README.md#correction-3) |
 | [81 · Hydroxyl radical–initiated scission of PET in air](81/README.md) | [Partial](../first-pass/81/README.md) | [Pass](81/README.md#correction-1) | — | — |
+| [95 · Electron-beam degradation of PTFE](95/README.md) | [Partial](../first-pass/95/README.md) | [Partial](95/README.md#correction-1) | [Pass](95/README.md#correction-2) | — |
 
 ## How the corrections worked
 
-PAGenT used DeepSeek Flash at low reasoning effort throughout. The 75 cases that passed on the first answer kept their original grades. The other 17 continued in ascending case order, each from a separate copy of its original conversation, material pool and evidence database. The [first-session archive](../first-pass/README.md) remains unchanged.
+PAGenT used DeepSeek Flash at low reasoning effort throughout. The 77 cases that passed on the first answer kept their original grades. The other 18 continued in ascending case order, each from a separate copy of its original conversation, material pool and evidence database. The [first-session archive](../first-pass/README.md) remains unchanged.
 
-Codex simulated a researcher's feedback and assessed each revised answer and retained pathway using the [first-pass criteria](../../README.md#grading-criteria). The project author reviewed and accepted the resulting grades. The first feedback for each case was fixed before the run. Subsequent feedback addressed the latest submission. Feedback identified a concern without supplying a reference answer, replacement pathway or required bond edits.
+Codex simulated a researcher's feedback and assessed each revised answer and retained pathway using the [first-pass criteria](../../README.md#grading-criteria). The project author reviewed the grades for the first 17 cases. Codex assessed both revisions of case 95. The first feedback for each case was fixed before the run. Subsequent feedback addressed the latest submission. Feedback identified a concern without supplying a reference answer, replacement pathway or required bond edits.
 
-One correction runs from a single feedback message to the revised answer, including all tool calls and withdrawals. Each correction allowed up to 64 model requests. A case stopped at the first full pass or after three corrections. The 25 corrections used 279 model requests and triggered no new DFT calculations.
+One correction runs from a single feedback message to the revised answer, including all tool calls and withdrawals. Each correction allowed up to 64 model requests. A case stopped at the first full pass or after three corrections. The 27 corrections used 298 model requests and triggered no new DFT calculations.
 
 [Feedback message template](../../README.md#feedback-message-template)
 

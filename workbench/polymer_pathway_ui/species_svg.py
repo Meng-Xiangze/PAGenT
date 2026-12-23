@@ -634,7 +634,7 @@ def decorate_boundaries(svg, mol, drawer, kinds, stroke_width=1.5):
     return svg.replace('</svg>', ''.join(marks)+'</svg>'), endpoints
 
 
-O2_TERM_LABELS = {'unknown': 'O₂ (?)', 'X3Sigma_g-': '³O₂', 'a1Delta_g': '¹O₂', 'b1Sigma_g+': '¹O₂ (b¹Σg⁺)'}
+O2_TERM_LABELS = {'unknown': 'O₂', 'X3Sigma_g-': '³O₂', 'a1Delta_g': '¹O₂', 'b1Sigma_g+': '¹O₂ (b¹Σg⁺)'}
 
 
 def o2_term_svg(term):

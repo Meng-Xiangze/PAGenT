@@ -37,7 +37,7 @@ def _is_o2_key(key):
     return key in ('O=O', '[O][O]')
 
 
-O2_TERM_LABELS = {'unknown': 'O₂ (?)', 'X3Sigma_g-': '³O₂', 'triplet': '³O₂', 'a1Delta_g': '¹O₂', 'b1Sigma_g+': '¹O₂ (b¹Σg⁺)'}
+O2_TERM_LABELS = {'unknown': 'O₂', 'X3Sigma_g-': '³O₂', 'triplet': '³O₂', 'a1Delta_g': '¹O₂', 'b1Sigma_g+': '¹O₂ (b¹Σg⁺)'}
 
 
 def o2_state_change_fields(reactants, products, reactant_terms, product_terms, rule_id=None):

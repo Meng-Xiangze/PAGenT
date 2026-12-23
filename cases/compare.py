@@ -11,8 +11,6 @@ from verify_archive import require, use_recorded_seed, verify, verify_commit
 
 HERE = Path(__file__).resolve().parent
 GRADES = {'Pass', 'Partial', 'Fail'}
-# The feedback study closed before the radiation extension.
-FOLLOW_UP_SIZE = 92
 
 
 def rows(path):
@@ -73,13 +71,11 @@ def review(folder, config):
     verify(folder / 'first-pass', on_record=inspect)
     require(metrics(measurements) == (folder / 'metrics.csv').read_text(encoding='utf8'), 'Metrics')
     require(summary(measurements, config) == (folder / 'results.md').read_text(encoding='utf8'), 'Summary')
-    cohort = {n: first[n] for n in list(prompts)[:FOLLOW_UP_SIZE]}
-    gained = corrections(folder, cohort, prompts, config['max_calls'])
+    gained = corrections(folder, first, prompts, config['max_calls'])
     grades = {n: r['grade'] for n, r in first.items()}
     total = Counter(grades.values())
     print('First grades', dict(total))
-    initial = sum(r['grade'] == 'Pass' for r in cohort.values())
-    print(f'Cumulative passes among {len(cohort)} follow-up study cases', [initial + sum(gained[i] for i in range(1, k+1))
+    print('Cumulative passes', [total['Pass'] + sum(gained[i] for i in range(1, k+1))
                                 for k in range(4)])
     return inputs, grades
 

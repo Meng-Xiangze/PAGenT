@@ -8,12 +8,10 @@ PAGenT is an AI agent for exploring polymer ageing and degradation. It turns a d
 
 Both models answered the same 95 questions. The [cases](cases) directory contains the published records. The workbench opens your own workspace and never imports these records into your history or model context.
 
-| Model | First answer · 95 cases | After up to three corrections · 92 cases | Study records |
+| Model | First answer | After up to three corrections | Study records |
 | --- | ---: | ---: | --- |
-| **DeepSeek-V4.1-Flash-1214 low** | 77/95 (81.05%) | 90/92 (97.83%) | [95 answers](cases/deepseek-flash-low/first-pass) · [Feedback](cases/deepseek-flash-low/corrections) · [Grades](cases/deepseek-flash-low/README.md#first-pass-assessment) |
-| **GPT-6.3-Astra low** | 93/95 (97.89%) | 92/92 (100%) | [95 answers](cases/GPT6.3-Astra-Low/first-pass) · [Feedback](cases/GPT6.3-Astra-Low/corrections) · [Grades](cases/GPT6.3-Astra-Low/README.md#first-pass-assessment) |
-
-The feedback study covered cases 01–92. The radiation extension (93–95) reports first answers only.
+| **DeepSeek-V4.1-Flash-1214 low** | 77/95 (81.05%) | 93/95 (97.89%) | [95 answers](cases/deepseek-flash-low/first-pass) · [Feedback](cases/deepseek-flash-low/corrections) · [Grades](cases/deepseek-flash-low/README.md#first-pass-assessment) |
+| **GPT-6.3-Astra low** | 93/95 (97.89%) | 95/95 (100%) | [95 answers](cases/GPT6.3-Astra-Low/first-pass) · [Feedback](cases/GPT6.3-Astra-Low/corrections) · [Grades](cases/GPT6.3-Astra-Low/README.md#first-pass-assessment) |
 
 [Study design](cases/README.md#study-design) · [Grading criteria](cases/README.md#grading-criteria) · [Case files](cases) · [Offline replay](#offline-replay)
 
@@ -118,7 +116,7 @@ Select a first grade to open the original question, answer and mechanism. Where 
 | 92 | Photosensitized crosslinking of poly(vinyl cinnamate) | [Pass](cases/deepseek-flash-low/first-pass/92) | [Pass](cases/GPT6.3-Astra-Low/first-pass/92) |
 | 93 | Polyethylene crosslinking and hydrogen evolution | [Pass](cases/deepseek-flash-low/first-pass/93) | [Pass](cases/GPT6.3-Astra-Low/first-pass/93) |
 | 94 | Backbone scission of aqueous poly(ethylene oxide) | [Pass](cases/deepseek-flash-low/first-pass/94) | [Pass](cases/GPT6.3-Astra-Low/first-pass/94) |
-| 95 | Electron-beam degradation of PTFE | [Partial](cases/deepseek-flash-low/first-pass/95) | [Pass](cases/GPT6.3-Astra-Low/first-pass/95) |
+| 95 | Electron-beam degradation of PTFE | [Partial](cases/deepseek-flash-low/first-pass/95) → [Pass · R2](cases/deepseek-flash-low/corrections/95) | [Pass](cases/GPT6.3-Astra-Low/first-pass/95) |
 
 </details>
 

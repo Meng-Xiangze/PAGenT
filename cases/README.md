@@ -7,7 +7,7 @@
 | First answers | [95 cases](deepseek-flash-low/first-pass/README.md) | [95 cases](GPT6.3-Astra-Low/first-pass/README.md) |
 | Chemical review | [Assessment](deepseek-flash-low/README.md#first-pass-assessment) · [Grades](deepseek-flash-low/grades.csv) | [Assessment](GPT6.3-Astra-Low/README.md#first-pass-assessment) · [Grades](GPT6.3-Astra-Low/grades.csv) |
 | Agent activity | [Summary](deepseek-flash-low/results.md) · [Metrics](deepseek-flash-low/metrics.csv) | [Summary](GPT6.3-Astra-Low/results.md) · [Metrics](GPT6.3-Astra-Low/metrics.csv) |
-| Corrections | [17 cases](deepseek-flash-low/corrections/README.md) · [25 rounds](deepseek-flash-low/corrections/rounds.csv) | [2 cases](GPT6.3-Astra-Low/corrections/README.md) · [3 rounds](GPT6.3-Astra-Low/corrections/rounds.csv) |
+| Corrections | [18 cases](deepseek-flash-low/corrections/README.md) · [27 rounds](deepseek-flash-low/corrections/rounds.csv) | [2 cases](GPT6.3-Astra-Low/corrections/README.md) · [3 rounds](GPT6.3-Astra-Low/corrections/rounds.csv) |
 | Execution and file hashes | [Flash manifest](deepseek-flash-low/first-pass/manifest.json) | [Astra manifest](GPT6.3-Astra-Low/first-pass/manifest.json) |
 
 ## Study design
@@ -31,9 +31,7 @@ What can one agent do with a chemical graph, a set of editing primitives and a l
 
 ## Follow-up study
 
-The feedback cohort covers cases 01–92. Cases 93–95 contribute only to the first-pass results.
-
-Codex assessed the retained pathways and answers against the same [grading criteria](#grading-criteria). The project author adjudicated eight flagged Flash first answers and reviewed the Flash corrections. Codex reviewed the [Astra answers](GPT6.3-Astra-Low/README.md). The project author approved all six first answers to questions 90–92. Codex assessed the six radiation sessions under the same criteria. Each case in the feedback cohort graded Partial or Fail continued from a copy of its original session and database. One correction comprises one feedback message, all subsequent tool actions and the revised answer. The first feedback was fixed before each follow-up study. Later feedback addressed the most recent answer. Each case stopped at the first full pass or after three corrections.
+Codex assessed the retained pathways and answers against the same [grading criteria](#grading-criteria). The project author adjudicated eight flagged Flash first answers and reviewed the Flash corrections for cases 01–89. Codex reviewed the [Astra answers](GPT6.3-Astra-Low/README.md). The project author approved all six first answers to questions 90–92. Codex assessed the six radiation sessions and the [Flash revisions for case 95](deepseek-flash-low/corrections/95) under the same criteria. Each case graded Partial or Fail continued from a copy of its original session and database. One correction comprises one feedback message, all subsequent tool actions and the revised answer. The first feedback was fixed before each follow-up study. Later feedback addressed the most recent answer. Each case stopped at the first full pass or after three corrections.
 
 The [Flash](deepseek-flash-low/corrections/README.md) and [Astra](GPT6.3-Astra-Low/corrections/README.md) reviews reproduce the feedback, retained mechanisms and assessments. Each row of the corresponding rounds table links a correction to its first answer by SHA-256. All first answers retain their original grades.
 
