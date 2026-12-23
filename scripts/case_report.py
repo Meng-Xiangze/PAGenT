@@ -182,8 +182,9 @@ def index(config, records):
     snapshot = config['snapshot']
     model = {'deepseek-flash': 'Flash', 'gpt-6.3-astra': 'GPT-6.3-Astra'}[snapshot['model']]
     label = f"{model} {snapshot['effort']} · First answers" if config['live'] else 'Offline rehearsal'
+    sources = ' · '.join(f"{r['cases'][0]}–{r['cases'][-1]} `{r['commit'][:7]}`" for r in config['runs'])
     parts=[f"# PAGenT {config['snapshot']['version']} · {label}", '',
-           f"Execution commit `{config['commit']}` · [Reproducibility manifest](manifest.json)",'',
+           f"Execution commits · {sources} · [Reproducibility manifest](manifest.json)",'',
            'One session per question, run in order with separate databases. The model saw shared illustrations of the primitives. Prior answers and evaluation targets were withheld. The endpoint column concerns the declared structure only. Chemical plausibility requires separate assessment.','',
            '| Case | System and objective | Outcome | Events | Endpoint | DFT attempts |',
            '| --- | --- | --- | ---: | --- | ---: |']

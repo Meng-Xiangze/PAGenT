@@ -1,22 +1,22 @@
 # PAGenT
 
-**Polymer Ageing Genome / Generation Toolkits** · 0.9.1 · [**89 cases**](#89-cases) · [Run locally](#run-the-workbench) · [Cite](CITATION.cff) · [Apache 2.0](LICENSE) · [中文工作台指南](workbench/README.md)
+**Polymer Ageing Genome / Generation Toolkits** · 0.9.1 · [**92 cases**](#92-cases) · [Run locally](#run-the-workbench) · [Cite](CITATION.cff) · [Apache 2.0](LICENSE) · [中文工作台指南](workbench/README.md)
 
 PAGenT is an AI agent for exploring polymer ageing and degradation. It turns a description of a material, its environment and an observed change into a proposed mechanism. The agent works on a numbered molecular graph, inspects the products of each proposed step and can revise its path before answering.
 
-## 89 cases
+## 92 cases
 
-Both models answered the same 89 questions. The [cases](cases) directory contains the published records. The workbench opens your own workspace and never imports these records into your history or model context.
+Both models answered the same 92 questions. The [cases](cases) directory contains the published records. The workbench opens your own workspace and never imports these records into your history or model context.
 
 | Model | First answer | After up to three corrections | Study records |
 | --- | ---: | ---: | --- |
-| **DeepSeek-V4.1-Flash-1214 low** | 72/89 (80.90%) | 87/89 (97.75%) | [89 answers](cases/deepseek-flash-low/first-pass) · [Feedback](cases/deepseek-flash-low/corrections) · [Grades](cases/deepseek-flash-low/README.md#first-pass-assessment) |
-| **GPT-6.3-Astra low** | 87/89 (97.75%) | 89/89 (100%) | [89 answers](cases/GPT6.3-Astra-Low/first-pass) · [Feedback](cases/GPT6.3-Astra-Low/corrections) · [Grades](cases/GPT6.3-Astra-Low/README.md#first-pass-assessment) |
+| **DeepSeek-V4.1-Flash-1214 low** | 75/92 (81.52%) | 90/92 (97.83%) | [92 answers](cases/deepseek-flash-low/first-pass) · [Feedback](cases/deepseek-flash-low/corrections) · [Grades](cases/deepseek-flash-low/README.md#first-pass-assessment) |
+| **GPT-6.3-Astra low** | 90/92 (97.83%) | 92/92 (100%) | [92 answers](cases/GPT6.3-Astra-Low/first-pass) · [Feedback](cases/GPT6.3-Astra-Low/corrections) · [Grades](cases/GPT6.3-Astra-Low/README.md#first-pass-assessment) |
 
 [Study design](cases/README.md#study-design) · [Grading criteria](cases/README.md#grading-criteria) · [Case files](cases) · [Offline replay](#offline-replay)
 
 <details>
-<summary><strong>Browse all 89 cases side by side</strong> · Original questions, mechanisms and feedback</summary>
+<summary><strong>Browse all 92 cases side by side</strong> · Original questions, mechanisms and feedback</summary>
 
 Select a first grade to open the original question, answer and mechanism. Where feedback was given, the second link shows the final grade and the number of corrections. R1, R2 and R3 denote the last round completed.
 
@@ -111,6 +111,9 @@ Select a first grade to open the original question, answer and mechanism. Where 
 | 87 | Hydroperoxide reduction by triphenyl phosphite | [Pass](cases/deepseek-flash-low/first-pass/87) | [Pass](cases/GPT6.3-Astra-Low/first-pass/87) |
 | 88 | Hydroperoxide reduction by dilauryl thiodipropionate | [Pass](cases/deepseek-flash-low/first-pass/88) | [Pass](cases/GPT6.3-Astra-Low/first-pass/88) |
 | 89 | Photoexcitation and recovery of 2-hydroxybenzophenone | [Pass](cases/deepseek-flash-low/first-pass/89) | [Pass](cases/GPT6.3-Astra-Low/first-pass/89) |
+| 90 | Photosensitized oxidation of cis-polyisoprene | [Pass](cases/deepseek-flash-low/first-pass/90) | [Pass](cases/GPT6.3-Astra-Low/first-pass/90) |
+| 91 | Photosensitized oxidation of polybutadiene | [Pass](cases/deepseek-flash-low/first-pass/91) | [Pass](cases/GPT6.3-Astra-Low/first-pass/91) |
+| 92 | Photosensitized crosslinking of poly(vinyl cinnamate) | [Pass](cases/deepseek-flash-low/first-pass/92) | [Pass](cases/GPT6.3-Astra-Low/first-pass/92) |
 
 </details>
 
@@ -155,14 +158,9 @@ In a ‡ diagram, **long blue dashes** mark bonds being formed and **short orang
 
 ## Offline replay
 
-Browse the questions, diagrams and feedback directly in [cases](cases). To reproduce the checks from a Git clone, start with the original publication sources in a separate worktree. Restore the two current drawing files and the corresponding first-pass folders there. The verifier checks the execution snapshot and the presentation fingerprints separately.
+Browse the [case files](cases) directly. To check the study from a full Git clone, install the [Python dependencies](requirements.txt) and run the following command from the repository root. It checks both execution commits, replays all 184 first answers offline and verifies the score tables and feedback records.
 
 ```sh
-git fetch origin tag v0.9.1
-git fetch origin 965161170d6e85e9bcf905d12b395792cfe4c2fa 65c9dd636e65e0f81821837da57716bc4a0ad331
-git worktree add --detach ../PAGenT-replay 965161170d6e85e9bcf905d12b395792cfe4c2fa
-git -C ../PAGenT-replay restore --source=v0.9.1 --worktree -- workbench/polymer_pathway_ui/transition_state.py workbench/frontend/src/MechanismPanel.tsx cases/deepseek-flash-low/first-pass cases/GPT6.3-Astra-Low/first-pass
-cd ../PAGenT-replay
 python cases/compare.py
 ```
 

@@ -23,8 +23,8 @@ def questions():
     rows = list(map(json.loads, QUESTIONS.read_text(encoding='utf8').splitlines()))
     if any(set(row) != {'id', 'question'} or not row['question'].strip() for row in rows):
         raise ValueError('Only original questions belong in this file')
-    if [r['id'] for r in rows] != [f'{i:02d}' for i in range(1,90)]:
-        raise ValueError('Expected exactly 89 ordered questions')
+    if not rows or any(row['id'] != f'{i:02d}' for i, row in enumerate(rows, 1)):
+        raise ValueError('Expected consecutive questions starting at 01')
     return {r['id']:r['question'] for r in rows}
 
 
@@ -35,7 +35,7 @@ def fingerprint():
     files += list((ROOT/'scripts').glob('*.py'))
     # Seal evaluation inputs as bytes. Neither their contents nor the evaluator
     # enter the model request, and no assessment code runs in a study.
-    files += [ROOT/'cases'/name for name in ('criteria.json', 'assess.py', 'decisions.py')]
+    files += [ROOT/'cases'/name for name in ('criteria.json', 'assess.py', 'decisions.py', 'compare.py')]
     for name in ('mechanism', 'mechanism_agent/polymer_mechanism_agent', 'dft', 'evidence'):
         files += [p for p in (ROOT/name).rglob('*') if p.is_file() and p.suffix in ('.py','.json','.txt')]
     ui = ROOT/'workbench'

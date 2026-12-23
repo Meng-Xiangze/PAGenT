@@ -4,7 +4,7 @@ from collections import Counter
 import csv
 from pathlib import Path
 
-from assess import metrics, observations
+from assess import metrics, observations, summary
 from archive import sha
 from study import questions, read
 from verify_archive import require, use_recorded_seed, verify, verify_commit
@@ -70,6 +70,7 @@ def review(folder, config):
     print(config['snapshot']['model'], flush=True)
     verify(folder / 'first-pass', on_record=inspect)
     require(metrics(measurements) == (folder / 'metrics.csv').read_text(encoding='utf8'), 'Metrics')
+    require(summary(measurements, config) == (folder / 'results.md').read_text(encoding='utf8'), 'Summary')
     gained = corrections(folder, first, prompts, config['max_calls'])
     grades = {n: r['grade'] for n, r in first.items()}
     total = Counter(grades.values())
@@ -83,11 +84,14 @@ def main():
     folders = [HERE / 'deepseek-flash-low', HERE / 'GPT6.3-Astra-Low']
     use_recorded_seed(folders[0] / 'first-pass')
     flash, astra = [read(f / 'first-pass/manifest.json') for f in folders]
-    for key in ('commit', 'runtime', 'language', 'max_calls', 'live'):
+    for key in ('runtime', 'language', 'max_calls', 'live'):
         require(flash[key] == astra[key], f'Study mismatch in {key}')
     require(flash['live'] and flash['snapshot']['model'] == 'deepseek-flash' and
             astra['snapshot'] == dict(flash['snapshot'], model='gpt-6.3-astra', api_format='chatgpt'),
             'Execution inputs differ beyond the model and transport')
+    for left, right in zip(flash['runs'], astra['runs'], strict=True):
+        for key in ('commit', 'cases', 'questions', 'files'):
+            require(left[key] == right[key], f'Paired runs differ in {key}')
     verify_commit(flash)
     left, a = review(folders[0], flash)
     right, b = review(folders[1], astra)

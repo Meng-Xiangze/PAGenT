@@ -1,15 +1,15 @@
 # PAGenT 0.9.1 · DeepSeek Flash low · Corrections
 
-**15 of 17 cases passed after feedback (88.24%).** Twelve passed after one correction, two after a second and one after a third. Across the full study, the cumulative pass rate rose from **72/89 (80.90%)** on the first answer to **87/89 (97.75%)** after up to three corrections.
+**15 of 17 cases passed after feedback (88.24%).** Twelve passed after one correction, two after a second and one after a third. Across the full study, the cumulative pass rate rose from **75/92 (81.52%)** on the first answer to **90/92 (97.83%)** after up to three corrections.
 
 [Case reviews](#case-reviews) · [All 25 corrections (CSV)](rounds.csv) · [First-pass assessment](../README.md#first-pass-assessment) · [Study protocol](../../README.md)
 
-| Stage | Cases receiving feedback | New passes | Cumulative passes among the 17 | Cumulative passes among all 89 |
+| Stage | Cases receiving feedback | New passes | Cumulative passes among the 17 | Cumulative passes among all 92 |
 | --- | ---: | ---: | ---: | ---: |
-| First answer | — | — | 0/17 | 72/89 (80.90%) |
-| Correction 1 | 17 | 12 | 12/17 (70.59%) | 84/89 (94.38%) |
-| Correction 2 | 5 | 2 | 14/17 (82.35%) | 86/89 (96.63%) |
-| Correction 3 | 3 | 1 | 15/17 (88.24%) | 87/89 (97.75%) |
+| First answer | — | — | 0/17 | 75/92 (81.52%) |
+| Correction 1 | 17 | 12 | 12/17 (70.59%) | 87/92 (94.57%) |
+| Correction 2 | 5 | 2 | 14/17 (82.35%) | 89/92 (96.74%) |
+| Correction 3 | 3 | 1 | 15/17 (88.24%) | 90/92 (97.83%) |
 
 Seven of the eight initial partial passes and eight of the nine initial failures reached a full pass. Among the 15 successful cases, the mean was **1.27 corrections** and the median was **one**. The two cases still graded Partial after three corrections are excluded from those two statistics.
 

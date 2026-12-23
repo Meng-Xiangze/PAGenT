@@ -87,5 +87,8 @@
   "86": {"title": "Trapping of a PE alkyl radical by TEMPO", "query": {"chain": ["CON"]}},
   "87": {"title": "Hydroperoxide reduction by triphenyl phosphite", "query": {"chain": ["C[OH]"], "formed": ["O=P(O)(O)O"]}},
   "88": {"title": "Hydroperoxide reduction by dilauryl thiodipropionate", "query": {"chain": ["C[OH]"], "formed": ["CS(=O)C"]}},
-  "89": {"title": "Photoexcitation and recovery of 2-hydroxybenzophenone", "query": {"same": true}}
+  "89": {"title": "Photoexcitation and recovery of 2-hydroxybenzophenone", "query": {"same": true}},
+  "90": {"title": "Photosensitized oxidation of cis-polyisoprene", "query": {"chain": ["C=C-C-O-[OH]"]}},
+  "91": {"title": "Photosensitized oxidation of polybutadiene", "query": {"chain": ["C=C-C-O-[OH]"]}},
+  "92": {"title": "Photosensitized crosslinking of poly(vinyl cinnamate)", "query": {"chain": ["[CH]1(C(=O)O)[CH](-c2ccccc2)[CH][CH]1"]}}
 }

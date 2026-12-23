@@ -1,16 +1,16 @@
 # PAGenT 0.9.1 · GPT-6.3-Astra low
 
-[89 first answers](first-pass/README.md) · [Grades](grades.csv) · [Corrections](corrections/README.md) · [Agent activity](results.md) · [Metrics](metrics.csv) · [Manifest](first-pass/manifest.json) · [Model comparison](../../README.md#first-session-study)
+[92 first answers](first-pass/README.md) · [Grades](grades.csv) · [Corrections](corrections/README.md) · [Agent activity](results.md) · [Metrics](metrics.csv) · [Manifest](first-pass/manifest.json) · [Model comparison](../../README.md#92-cases)
 
 ## First-pass assessment
 
-**87 of 89 questions passed on the first answer (97.75%).** Codex assessed the submitted starting material, retained pathway and final answer under the [shared criteria](../README.md#grading-criteria). Both partial passes involved stereochemistry in the starting sugar. Both cases passed after [feedback](corrections/README.md).
+**90 of 92 questions passed on the first answer (97.83%).** Codex assessed the submitted starting material, retained pathway and final answer under the [shared criteria](../README.md#grading-criteria). Both partial passes involved stereochemistry in the starting sugar. Both cases passed after [feedback](corrections/README.md).
 
 | Question set | Pass | Partial | Fail | First-pass rate |
 | --- | ---: | ---: | ---: | ---: |
-| Target reactions | 82 | 2 | 0 | 82/84 (97.62%) |
+| Target reactions | 85 | 2 | 0 | 85/87 (97.70%) |
 | Negative controls | 5 | 0 | 0 | 5/5 (100%) |
-| All questions | 87 | 2 | 0 | 87/89 (97.75%) |
+| All questions | 90 | 2 | 0 | 90/92 (97.83%) |
 
 ### Partial passes
 
@@ -26,6 +26,6 @@ For this comparison, the reviewer capped the chain ends and removed acetate grou
 
 ## Session records
 
-The [shared protocol](../README.md#study-design) used separate sessions and evidence databases. The provider confirmed `gpt-6.3-astra` and `low` for all 829 completed responses. The archive counts completed responses. In [case 49](first-pass/49/README.md) the service rejected one request before returning a response. The same input was resubmitted within the original session.
+The [shared protocol](../README.md#study-design) used separate sessions and evidence databases. The provider confirmed `gpt-6.3-astra` and `low` for all 865 completed responses. The archive counts completed responses. In [case 49](first-pass/49/README.md) the service rejected one request before returning a response. The same input was resubmitted within the original session.
 
-The [offline comparison](../README.md#offline-replication) checks the first-session records and their derived measurements against the shared execution snapshot. Each row of the grade and metric tables identifies the original answer by its SHA-256 digest.
+The [offline comparison](../README.md#offline-replication) checks the first-session records and their derived measurements against the two execution snapshots. Each row of the grade and metric tables identifies the original answer by its SHA-256 digest.

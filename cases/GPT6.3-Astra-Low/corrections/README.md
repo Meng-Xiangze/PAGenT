@@ -2,7 +2,7 @@
 
 [First-pass assessment](../README.md) · [All three rounds](rounds.csv) · [Study protocol](../../README.md#follow-up-study)
 
-**Both cases passed after feedback.** One passed after a single correction and the other after two. The cumulative pass rate rose from 87/89 (97.75%) to 88/89 (98.88%) and then to 89/89 (100%).
+**Both cases passed after feedback.** One passed after a single correction and the other after two. The cumulative pass rate rose from 90/92 (97.83%) to 91/92 (98.91%) and then to 92/92 (100%).
 
 | Case | First answer | Correction 1 | Correction 2 | Model responses after feedback |
 | --- | --- | --- | --- | ---: |

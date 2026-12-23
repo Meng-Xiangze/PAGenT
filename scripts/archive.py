@@ -22,40 +22,48 @@ PRIVATE = re.compile(r'(?i)(?:[A-Z]:[\\/]+(?:Users|Program Files)|/home/|/Users/
                      r'|bearer\s+[a-z0-9._-]{16,}|"(?:api_key|reasoning_content|provider_output|access_token)"\s*:)')
 
 
-# The original snapshot remains bound to the execution commit. The reader,
-# reporting commands and renderer also carry publication-time fingerprints.
-# The agent, engine, study inputs and offline criteria stay frozen.
-PUBLICATION_FILES = (
-    'cases/assess.py',
-    'cases/decisions.py',
-    'scripts/archive.py',
-    'scripts/case_report.py',
-    'scripts/verify_archive.py',
-    'workbench/frontend/src/ChatChemistry.tsx',
-    'workbench/frontend/src/MechanismPanel.tsx',
-    'workbench/frontend/src/Published.tsx',
-    'workbench/frontend/src/StructureViewer.tsx',
-    'workbench/frontend/src/VerifyStepActivity.tsx',
-    'workbench/polymer_pathway_ui/research_library.py',
-    'workbench/polymer_pathway_ui/server.py',
-    'workbench/polymer_pathway_ui/species_svg.py',
-    'workbench/polymer_pathway_ui/transition_state.py',
-)
+# Keep run-relative timings and source fingerprints intact when extending a study.
+MANIFEST_SCHEMA = 'pagent-study/2'
+
+
+def manifest(batches):
+    """Factor shared settings out of one or more ordered execution batches."""
+    common = ('runtime', 'live', 'language', 'max_calls')
+    settings = {k:v for k,v in batches[0]['snapshot'].items() if k not in ('files', 'questions')}
+    result = dict(schema=MANIFEST_SCHEMA, **select(batches[0], *common), snapshot=settings,
+                  requests=0, runs=[], files={})
+    for batch in batches:
+        original = batch['snapshot']
+        expected = dict(settings, **select(original, 'files', 'questions'))
+        if any(result[k] != batch[k] for k in common) or original != expected:
+            raise ValueError('Incompatible study settings')
+        run = select(batch, 'commit', 'started', 'finished', 'requests')
+        run.update(cases=list(batch['files']), questions=original['questions'], files=original['files'],
+                   execution_sha256=digest([run['commit'], original]))
+        result['runs'].append(run)
+        result['requests'] += run['requests']
+        result['files'].update(batch['files'])
+    result['publication'] = publication_sources(result)
+    return result
 
 
 def publication_sources(config):
-    original = config['snapshot']
+    """Check the exact prompts for each run and bind the reader to the current checkout."""
+    prompts = questions()
     with TemporaryDirectory() as temp, isolated(Path(temp)):
         current = initial_snapshot()
-    # The study defaults describe Flash. Astra used the same frozen inputs
-    # through the ChatGPT transport. Keep effort and every other check intact.
-    if original['model'] == 'gpt-6.3-astra':
+    if config['snapshot']['model'] == 'gpt-6.3-astra':
         current.update(model='gpt-6.3-astra', api_format='chatgpt')
-    publication = {key: current['files'][key] for key in PUBLICATION_FILES}
-    expected = {**original, 'files': {**original['files'], **publication}}
-    if current != expected or current['files'].keys() != original['files'].keys():
-        raise ValueError('Execution source, study inputs or baseline changed')
-    return dict(execution_sha256=digest([config['commit'], original]), files=publication)
+    if current != dict(config['snapshot'], files=current['files'], questions=digest(prompts)):
+        raise ValueError('Study settings or baseline changed')
+    if [n for run in config['runs'] for n in run['cases']] != list(prompts):
+        raise ValueError('Missing, duplicate or out-of-order cases')
+    for run in config['runs']:
+        inputs = {n:prompts[n] for n in run['cases']}
+        original = dict(config['snapshot'], files=run['files'], questions=digest(inputs))
+        if run['questions'] != original['questions'] or digest([run['commit'], original]) != run['execution_sha256']:
+            raise ValueError('Execution snapshot or original questions changed')
+    return dict(questions=current['questions'], files=current['files'])
 
 
 def checked(data):
@@ -210,7 +218,9 @@ def build(work, dest):
     config, total = read(work/'batch.json'), read(work/'complete.json')
     if not config['live'] and dest.is_relative_to(ROOT):
         raise ValueError('Rehearsals must remain outside the repository')
-    publication = publication_sources(config)
+    with TemporaryDirectory() as temp, isolated(Path(temp)):
+        if initial_snapshot() != config['snapshot']:
+            raise ValueError('Study source changed before export')
     log = rows(work/'ledger.jsonl')
     records, hashes = {}, {}
     previous_end = config['started']
@@ -228,10 +238,9 @@ def build(work, dest):
         hashes[n] = {p.relative_to(folder).as_posix(): sha(p) for p in sorted(folder.rglob('*')) if p.is_file()}
     if sum(len(r['turns']) for r in records.values())!=total['requests']:
         raise ValueError('Total requests disagree')
-    save(dest/'README.md',index(config,records))
-    save(dest/'manifest.json',dict(schema=SCHEMA, runtime=runtime(), **select(config,'commit','live','started','snapshot','language','max_calls'),
-                                   **select(total,'finished','requests'), publication=publication, files=hashes,
-                                   index_hash=sha(dest/'README.md')))
+    study = manifest([dict(**config, runtime=runtime(), files=hashes, **select(total, 'finished', 'requests'))])
+    save(dest/'README.md', index(study, records))
+    save(dest/'manifest.json', dict(study, index_hash=sha(dest/'README.md')))
     print(f"Exported {len(records)} cases, {total['requests']} replies, {sum(len(r['dft']) for r in records.values())} numerical attempts")
 
 

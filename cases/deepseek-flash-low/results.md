@@ -6,32 +6,32 @@ Each prompt contributes one session, including unsuccessful attempts. The endpoi
 
 | Outcome | Target prompts | Negative controls |
 | --- | ---: | ---: |
-| Sessions | 84 | 5 |
-| Reported answers | 82 | 2 |
+| Sessions | 87 | 5 |
+| Reported answers | 85 | 2 |
 | Model declined the requested mechanism | 2 | 3 |
 | Incomplete | 0 | 0 |
-| Path confirmed | 82 | 2 |
-| Declared endpoint verified | 82 | 2 |
+| Path confirmed | 85 | 2 |
+| Declared endpoint verified | 85 | 2 |
 
 ## Structural checks on target prompts
 
 | Post hoc query | Sessions |
 | --- | ---: |
-| matched | 84 |
+| matched | 87 |
 | missing | 0 |
 | unresolved | 0 |
 | no steps | 0 |
 
-82 of 84 target prompts satisfied both their declared endpoint and the offline query. A match can occur on an incorrectly transcribed starting structure.
+85 of 87 target prompts satisfied both their declared endpoint and the offline query. A match can occur on an incorrectly transcribed starting structure.
 
 ## Use of evidence
 
 | Observation | Count |
 | --- | ---: |
-| Model requests | 1014 |
-| Requests exposing the compute action | 1014 |
-| Requests containing the comparison cards | 897 |
-| Requests containing primitive descriptions | 897 |
+| Model requests | 1051 |
+| Requests exposing the compute action | 1051 |
+| Requests containing the comparison cards | 930 |
+| Requests containing primitive descriptions | 930 |
 | Sessions invoking any evidence action | 1 |
 | read calls | 0 |
 | preview calls | 1 |
@@ -50,6 +50,6 @@ Exposure counts measure what was provided. A returned record may or may not have
 
 ## Work performed
 
-283 retained events (264 chemical steps, 18 absorptions, 0 intersystem crossings and 1 relaxations), 8 withdrawals and 14 rejected step checks. The provider recorded 28,095,696 input tokens (24,070,784 cached) and 1,204,288 output tokens.
+296 retained events (271 chemical steps, 21 absorptions, 3 intersystem crossings and 1 relaxation), 8 withdrawals and 15 rejected step checks. The provider recorded 28,975,547 input tokens (24,781,824 cached) and 1,235,253 output tokens.
 
 Recompute these tables from the repository root with `python cases/assess.py cases/deepseek-flash-low/first-pass`.

@@ -15,7 +15,7 @@ import xml.etree.ElementTree as XML
 
 from rdkit import rdBase
 
-from archive import SCHEMA, checked, outcome, publication_sources, receipt, sha
+from archive import MANIFEST_SCHEMA, SCHEMA, checked, outcome, publication_sources, receipt, sha
 from case_report import report, index
 from study import digest, isolated, public_input, questions, read, seed
 from polymer_mechanism_agent import evidence, jobs, sample_graph, session
@@ -172,12 +172,14 @@ def replay(folder, r, question, config, *, exposure=None):
 
 def verify(folder, on_record=None):
     config=read(folder/'manifest.json')
-    require(config['schema']==SCHEMA and list(config['files'])==list(questions()),'Batch identity')
+    require(config['schema']==MANIFEST_SCHEMA and list(config['files'])==list(questions()),'Batch identity')
     require(publication_sources(config)==config.get('publication'), 'Publication sources or original snapshot differ')
     files={'manifest.json','README.md'}
     records={}
+    runs = {n:run for run in config['runs'] for n in run['cases']}
     previous_end = 0
     for n,q in questions().items():
+        run = runs[n]
         case=folder/n
         require({'record.json','README.md'} <= config['files'][n].keys(),f'Incomplete record {n}')
         for name,expected in config['files'][n].items():
@@ -187,9 +189,11 @@ def verify(folder, on_record=None):
             if path.suffix!='.gz':
                 checked(path.read_bytes())
         r=records[n]=read(case/'record.json')
-        require(r['offset_s'] >= previous_end - .0002 and r['elapsed_s'] >= 0, f'Overlapping sessions at {n}')
-        previous_end = r['offset_s'] + r['elapsed_s']
-        require(previous_end <= config['finished']-config['started']+.0002, f'Invalid duration at {n}')
+        start = run['started'] + r['offset_s']
+        require(r['offset_s'] >= 0 and start >= previous_end - .0002 and r['elapsed_s'] >= 0,
+                f'Overlapping sessions at {n}')
+        previous_end = start + r['elapsed_s']
+        require(previous_end <= run['finished']+.0002, f'Invalid duration at {n}')
         require(0 < len(r['turns']) <= config['max_calls'], f'Request count at {n}')
         require(all(0 <= t['at_s'] <= t['received_s'] <= r['elapsed_s'] for t in r['turns']), f'Turn timing at {n}')
         require(all(a['received_s'] <= b['at_s'] for a,b in zip(r['turns'],r['turns'][1:])), f'Overlapping requests at {n}')
@@ -223,6 +227,8 @@ def verify(folder, on_record=None):
     require(sha(folder/'README.md')==config['index_hash'] and
             (folder/'README.md').read_text(encoding='utf8')==index(config,records),'Index mismatch')
     require(files=={p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()},'Unlisted files')
+    for run in config['runs']:
+        require(sum(len(records[n]['turns']) for n in run['cases']) == run['requests'], 'Run accounting')
     turns=[t for r in records.values() for t in r['turns']]
     require(len(turns)==config['requests'],'Accounting mismatch')
     attempts = sum(len(r['dft']) for r in records.values())
@@ -232,16 +238,21 @@ def verify(folder, on_record=None):
 
 
 def verify_commit(config):
-    """Compare all recorded file digests with the execution commit in the local Git history."""
+    """Compare all recorded file digests with each execution commit in local Git history."""
+    for run in config['runs']:
+        verify_execution(run)
+
+
+def verify_execution(run):
     import hashlib
     import io
     import re
     import tarfile
     from study import ROOT
 
-    commit = config['commit']
+    commit = run['commit']
     require(re.fullmatch('[0-9a-f]{40}', commit), 'A Git execution commit is required')
-    files = config['snapshot']['files']
+    files = run['files']
     data = subprocess.check_output(['git', 'archive', '--format=tar', commit, '--', *files],
                                    cwd=ROOT, env=dict(os.environ, GIT_NO_LAZY_FETCH='1'))
     with tarfile.open(fileobj=io.BytesIO(data)) as source:

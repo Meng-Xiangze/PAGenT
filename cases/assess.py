@@ -128,7 +128,7 @@ def summary(results, config):
         blocks.append(f'| {label} | {total(k)} |')
     blocks += [f"| Sessions receiving a new computed record before a subsequent model request | {sum(bool(r['returned_new']) for r in results)} |",'',
                'Exposure counts measure what was provided. A returned record may or may not have influenced the answer. Independent solver checks are excluded.', '',
-               '## Work performed', '', f"{total('steps')} retained events ({total('chemical_steps')} chemical steps, {total('absorptions')} absorptions, {total('crossings')} intersystem crossings and {total('relaxations')} relaxations), {total('withdrawals')} withdrawals and {total('rejected_step_checks')} rejected step checks. The provider recorded {total('tokens_input'):,} input tokens ({total('tokens_cached'):,} cached) and {total('tokens_output'):,} output tokens.", '',
+               '## Work performed', '', f"{total('steps')} retained events ({total('chemical_steps')} chemical steps, {total('absorptions')} absorptions, {total('crossings')} intersystem crossings and {total('relaxations')} relaxation{'s' if total('relaxations') != 1 else ''}), {total('withdrawals')} withdrawals and {total('rejected_step_checks')} rejected step checks. The provider recorded {total('tokens_input'):,} input tokens ({total('tokens_cached'):,} cached) and {total('tokens_output'):,} output tokens.", '',
                f'Recompute these tables from the repository root with `python cases/assess.py cases/{directory}/first-pass`.']
     return '\n'.join(blocks)+'\n'
 
@@ -144,7 +144,7 @@ def main():
     use_recorded_seed(folder)
     from study import read
     config = read(folder/'manifest.json')
-    if not config['live'] or not re.fullmatch('[0-9a-f]{40}',config['commit']):
+    if not config['live'] or not all(re.fullmatch('[0-9a-f]{40}', run['commit']) for run in config['runs']):
         raise ValueError('A real run and its execution commit are required')
     goals, results = read(ROOT/'cases/criteria.json'), []
     if list(goals) != list(config['files']) or any(not g['title'] for g in goals.values()):

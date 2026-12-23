@@ -1,10 +1,10 @@
 # PAGenT 0.9.1 · Paired model study
 
-[Results side by side](../README.md#first-session-study) · [Questions](questions.jsonl) · [Offline criteria](criteria.json) · [Offline replication](#offline-replication)
+[Results side by side](../README.md#92-cases) · [Questions](questions.jsonl) · [Offline criteria](criteria.json) · [Offline replication](#offline-replication)
 
 | Archive | [DeepSeek Flash low](deepseek-flash-low/README.md) | [GPT-6.3-Astra low](GPT6.3-Astra-Low/README.md) |
 | --- | --- | --- |
-| First answers | [89 cases](deepseek-flash-low/first-pass/README.md) | [89 cases](GPT6.3-Astra-Low/first-pass/README.md) |
+| First answers | [92 cases](deepseek-flash-low/first-pass/README.md) | [92 cases](GPT6.3-Astra-Low/first-pass/README.md) |
 | Chemical review | [Assessment](deepseek-flash-low/README.md#first-pass-assessment) · [Grades](deepseek-flash-low/grades.csv) | [Assessment](GPT6.3-Astra-Low/README.md#first-pass-assessment) · [Grades](GPT6.3-Astra-Low/grades.csv) |
 | Agent activity | [Summary](deepseek-flash-low/results.md) · [Metrics](deepseek-flash-low/metrics.csv) | [Summary](GPT6.3-Astra-Low/results.md) · [Metrics](GPT6.3-Astra-Low/metrics.csv) |
 | Corrections | [17 cases](deepseek-flash-low/corrections/README.md) · [25 rounds](deepseek-flash-low/corrections/rounds.csv) | [2 cases](GPT6.3-Astra-Low/corrections/README.md) · [3 rounds](GPT6.3-Astra-Low/corrections/rounds.csv) |
@@ -16,7 +16,7 @@ What can one agent do with a chemical graph, a set of editing primitives and a l
 
 | Component | Protocol |
 | --- | --- |
-| Inputs | [89 original English questions](questions.jsonl), run once per model in order. The [offline criteria](criteria.json) describe 84 target prompts and 5 controls. |
+| Inputs | [92 original English questions](questions.jsonl), run once per model in order. The [offline criteria](criteria.json) describe 87 target prompts and 5 controls. |
 | Policy | DeepSeek Flash and GPT-6.3-Astra each ran at low reasoning effort. Up to 64 requests per session. No human correction, second reviewer or selection among runs. |
 | Tools | The agent defines the initial pool and its own endpoint, expands chains, uses available supplies, checks and commits events, retracts proposals and decides when to stop. |
 | Context | Ten shared topology primitives with role examples, [mechanistic notes](../mechanism_agent/polymer_mechanism_agent/expert_notes_default.json) and [calculation data](../evidence/README.md). The visible tools and instructions follow the state of the session. |
@@ -31,7 +31,7 @@ What can one agent do with a chemical graph, a set of editing primitives and a l
 
 ## Follow-up study
 
-Codex assessed the retained pathways and answers against the same [grading criteria](#grading-criteria). The project author adjudicated eight flagged Flash first answers and reviewed the Flash corrections. The [Astra assessments](GPT6.3-Astra-Low/README.md) are Codex reviews. Each case graded Partial or Fail continued from a copy of its original session and database. One correction comprises one feedback message, all subsequent tool actions and the revised answer. The first feedback was fixed before each follow-up study. Later feedback addressed the most recent answer. Each case stopped at the first full pass or after three corrections.
+Codex assessed the retained pathways and answers against the same [grading criteria](#grading-criteria). The project author adjudicated eight flagged Flash first answers and reviewed the Flash corrections. Codex reviewed the [Astra answers](GPT6.3-Astra-Low/README.md). The project author approved all six first answers to questions 90–92. Each case graded Partial or Fail continued from a copy of its original session and database. One correction comprises one feedback message, all subsequent tool actions and the revised answer. The first feedback was fixed before each follow-up study. Later feedback addressed the most recent answer. Each case stopped at the first full pass or after three corrections.
 
 The [Flash](deepseek-flash-low/corrections/README.md) and [Astra](GPT6.3-Astra-Low/corrections/README.md) reviews reproduce the feedback, retained mechanisms and assessments. Each row of the corresponding rounds table links a correction to its first answer by SHA-256. All first answers retain their original grades.
 
@@ -51,11 +51,17 @@ The placeholders correspond to the `question` and `feedback` fields of each roun
 
 ## Provenance
 
-Both studies used the same [execution commit](https://github.com/Meng-Xiangze/PAGenT/commit/65c9dd636e65e0f81821837da57716bc4a0ad331), Python environment, hash seed and 151 execution file hashes. The two manifests record separate execution intervals and responses. Flash used the Chat Completions interface. Astra used the ChatGPT Responses interface. The initial visible messages and tool definitions had matching hashes in all 89 pairs before provider-specific serialization. Subsequent messages depend on the actions taken in each session.
+Both models ran PAGenT 0.9.1 with the same Python environment, hash seed, reaction rules, notes and baseline evidence. Each pair received identical visible messages and tool definitions on its first request, before provider-specific serialization. Flash used Chat Completions and Astra used ChatGPT Responses.
 
-Each manifest keeps the execution snapshot intact. The `publication` entry separately identifies the [exporter](../scripts/archive.py), [case pages](../scripts/case_report.py), [transition structure renderer](../workbench/polymer_pathway_ui/transition_state.py) and [verifier](../scripts/verify_archive.py). The publication hashes also cover the reporting scripts and workbench views that read the model-specific directories. The static figures and interactive views use the recorded atom numbers, hydrogen origins, bond changes and unpaired electron counts. A structure string alone can imply a different radical count. The model’s text is preserved in `record.json`, with formula delimiters adapted for the reading page.
+| Cases | Execution commit | Flash responses | Astra responses |
+| --- | --- | ---: | ---: |
+| 01–89 | [65c9dd6](https://github.com/Meng-Xiangze/PAGenT/commit/65c9dd636e65e0f81821837da57716bc4a0ad331) | 1,014 | 829 |
+| 90–92 | [bbaa303](https://github.com/Meng-Xiangze/PAGenT/commit/bbaa3038894ed583cc8f8d2a6354ebeea8f85df2) | 37 | 36 |
+| Total | | 1,051 | 865 |
 
-Times are in seconds. The batch offset locates the session relative to the start of the run. Elapsed time includes calculations the agent chose to await. The request count refers to responses received. Each `input_hash` covers the visible conversation and available tools.
+Each manifest stores shared settings under `snapshot` and preserves the ordered case IDs, source hashes, prompt digest, timestamps and request count for each batch under `runs`. The `publication` section identifies the sources used for the current diagrams and offline checks. The figures use the recorded atom numbers, hydrogen origins, bond changes and unpaired electron counts. The original model text remains in `record.json`.
+
+Times are in seconds. Each session offset is relative to its batch start. Elapsed time includes calculations the agent chose to await. Each `input_hash` covers the visible conversation and available tools.
 
 ## Reading the record
 
@@ -73,7 +79,7 @@ Run the following command from the root of a full Git clone with the [Python dep
 python cases/compare.py
 ```
 
-The [comparison](compare.py) verifies the common execution commit, replays both first-session archives, regenerates per-case measurements in memory and checks them against each CSV. It checks the initial input hashes, grade references, follow-up records and stopping rule, then reports cumulative passes. Chemical grades remain review judgments. Correction records are checked by digest and metadata rather than replayed.
+The [comparison](compare.py) verifies both execution commits, replays both first-session archives, regenerates per-case measurements in memory and checks them against each CSV. It checks the initial input hashes, grade references, follow-up records and stopping rule, then reports cumulative passes. Chemical grades remain review judgments. Correction records are checked by digest and metadata rather than replayed.
 
 To inspect one study, supply its first-pass directory. Both commands default to DeepSeek Flash low.
 
@@ -86,7 +92,7 @@ python cases/decisions.py cases/GPT6.3-Astra-Low/first-pass --geometry
 
 The assessment commands check the source fingerprints, question order, serial timing, visible inputs, tool receipts, figures, attachments and derived measurements. The chemical grades are separate review judgements. The decision commands show a step sequence or the distance feedback available before commitment. Private provider reasoning, credentials and runtime databases are excluded.
 
-In a full Git clone, each command below also checks every original file against the execution commit. It uses local Git objects.
+In a full Git clone, each command below also checks every original file against its execution commit. It uses local Git objects.
 
 ```sh
 python scripts/verify_archive.py cases/deepseek-flash-low/first-pass --check-commit
